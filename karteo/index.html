@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karteo Lernkarten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@400;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich und klar, wie ein gut sortierter Karteikasten
+   IDEA: ein Karteikasten mit linierten Karteikarten und roter Randlinie
+   PICTURE: die aktuelle Karteikarte groß in der Mitte; Stapel als Karten mit farbigem Reiter
+   COLOUR+TYPE: Weiß / Tintenschwarz, Karteikarten-Gelb als Feld, Rot als Akzent; Rubik + Atkinson Hyperlegible, Kalam für die Kartenfrage
+   LAYOUT: Kopfleiste mit Reitern, eine Spalte bis 980px, gelbes Band oben auf der Startseite */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#14161c);--ink:light-dark(#1b1d24,#eceef3);--mute:light-dark(#5d6170,#a3a8b6);--card:light-dark(#ffffff,#1f222b);--line:light-dark(#dbe6f3,#2a3242);--rule:light-dark(#e63946,#ff5c68);--y:light-dark(#ffe066,#e9c93f);--yi:#1b1d24;--bd:light-dark(#e3e3dc,#2e323d);--ok:light-dark(#1d7f47,#5bd08f);--bad:light-dark(#c62834,#ff6b74);--soft:light-dark(#f1f1ec,#1a1d25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:46px;padding:0 20px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:700;cursor:pointer}
+.btn.dark{background:var(--ink);color:var(--bg)}.btn:disabled{opacity:.4;cursor:default}
+.lnk{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+:focus-visible{outline:3px solid var(--rule);outline-offset:2px}
+.mute{color:var(--mute)}.small{font-size:14px}
+input[type=text],select,textarea{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--bd);border-radius:10px;background:var(--card)}
+textarea{min-height:90px;resize:vertical}label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--bd)}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
+.logo{font:700 22px Rubik,sans-serif;display:flex;align-items:center;gap:8px;margin-right:auto}
+.logo i{width:26px;height:20px;border-radius:3px;background:var(--y);border-top:4px solid var(--rule);display:inline-block}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{padding:10px 14px;border-radius:10px 10px 0 0;color:var(--mute);text-decoration:none;font-weight:700;white-space:nowrap}
+nav a.on{background:var(--y);color:var(--yi)}
+#sync{font-size:13px;color:var(--mute);width:100%;text-align:right;margin-top:-6px}
+</style>
+<header><div class="wrap hd">
+  <div class="logo"><i></i>Karteo</div>
+  <nav>
+    <a href="#lernen" data-v="lernen">Lernen</a>
+    <a href="#karten" data-v="karten">Karten</a>
+    <a href="#ki" data-v="ki">KI-Karten</a>
+    <a href="#statistik" data-v="statistik">Statistik</a>
+  </nav>
+  <div id="sync">Wird geladen …</div>
+</div></header>
+
+<style>
+.hero{background:var(--y);color:var(--yi);padding:clamp(24px,4vw,48px) 0}
+.hero .wrap{display:flex;gap:clamp(16px,4vw,40px);align-items:center;flex-wrap:wrap}
+.hn{font:700 clamp(64px,13vw,120px)/.9 Rubik,sans-serif}
+.hero p{margin:8px 0 16px}.hero .btn{border-color:var(--yi)}
+.hero .btn.dark{background:var(--yi);color:#fff}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px;padding-block:28px}
+.deck{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px 18px 12px;position:relative;box-shadow:0 10px 24px -18px rgba(0,0,0,.4)}
+.deck .tab{position:absolute;top:-10px;left:18px;width:84px;height:18px;border-radius:6px 6px 0 0;background:var(--dc)}
+.deck::before{content:"";position:absolute;inset:0 0 auto;height:6px;border-radius:14px 14px 0 0;background:var(--dc)}
+.cnt{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;font-weight:700;font-size:15px}
+.cn{color:#2f6fd0}.cl{color:var(--rule)}.cr{color:var(--ok)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.newdeck{border:2px dashed var(--bd);border-radius:14px;padding:18px;display:grid;gap:8px;align-content:start}
+</style>
+<main id="v-lernen" class="view">
+  <section class="hero"><div class="wrap" id="hero"></div></section>
+  <div class="wrap"><div class="decks" id="decks"></div>
+  <p class="small mute" id="seednote" hidden>Die zwei Stapel mit „(Beispiel)“ sind Beispielkarten zum Ausprobieren. Du kannst sie löschen.</p></div>
+</main>
+
+<style>
+.st{padding-block:20px 48px}
+.stop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.stop h2{font-size:20px;margin-right:auto}
+.seg{display:inline-flex;border:2px solid var(--bd);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:none;min-height:42px;padding:0 12px;cursor:pointer;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.pills{display:flex;gap:14px;font-weight:700;font-size:15px}
+.kc{background-color:var(--card);border-radius:6px 6px 16px 16px;border-top:12px solid var(--dc,var(--y));box-shadow:0 2px 0 var(--bd),0 22px 40px -22px rgba(0,0,0,.45);padding:30px 26px 34px 62px;min-height:330px;background-image:linear-gradient(90deg,transparent 42px,var(--rule) 42px,var(--rule) 44px,transparent 44px),repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px);background-position:0 18px;line-height:34px;animation:in .25s ease-out}
+@keyframes in{from{transform:translateY(8px) rotate(-.4deg);opacity:0}}
+.qf{font:700 clamp(22px,3.4vw,30px)/34px Kalam,"Atkinson Hyperlegible",cursive}
+.ans{border-top:2px dashed var(--rule);margin-top:16px;padding-top:14px;font-size:19px}
+.ctrl{margin-top:20px;display:grid;gap:12px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grades button{min-height:64px;border-radius:12px;border:2px solid var(--bd);background:var(--card);cursor:pointer;font-weight:700;line-height:1.2}
+.grades button span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.grades .g1{border-color:var(--bad)}.grades .g3{border-color:var(--ok)}.grades .sug{outline:3px solid var(--ok);outline-offset:2px}
+.mc{display:grid;gap:8px}.mc button{text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid var(--bd);background:var(--card);cursor:pointer}
+.mc .right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}.mc .wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.verdict{font-weight:700}.verdict.ok{color:var(--ok)}.verdict.no{color:var(--bad)}
+.explain{background:var(--soft);border-radius:12px;padding:14px 16px;white-space:pre-wrap}
+.done{text-align:center;padding:60px 0}.done h2{font-size:36px;margin-bottom:10px}
+@media(max-width:600px){.kc{padding:24px 16px 28px 46px;background-image:linear-gradient(90deg,transparent 30px,var(--rule) 30px,var(--rule) 32px,transparent 32px),repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px)}.grades{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main id="v-study" class="view" hidden><div class="wrap st" id="study"></div></main>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:24px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:4px}
+.list{display:grid;gap:6px;margin-top:12px;max-height:620px;overflow:auto}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);cursor:pointer}
+.it b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it em{font-style:normal;color:var(--mute);font-size:14px;grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--soft);white-space:nowrap;align-self:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="v-karten" class="view" hidden><div class="wrap two">
+  <div>
+    <section class="panel">
+      <h2>Karte hinzufügen</h2>
+      <label for="aDeck">Stapel</label><select id="aDeck"></select>
+      <label for="aF">Vorderseite (Frage)</label><textarea id="aF" rows="2"></textarea>
+      <label for="aB">Rückseite (Antwort)</label><textarea id="aB" rows="3"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn dark" data-act="addCard">Hinzufügen</button><span class="small mute" id="aMsg">Tipp: Strg/⌘ + Enter</span></div>
+    </section>
+    <section class="panel" style="margin-top:18px">
+      <h2>Importieren &amp; sichern</h2>
+      <p class="small mute">Eine Karte pro Zeile: <b>Frage ; Antwort</b>. Tabs gehen auch, so exportiert Anki seine Textdateien. Ein Backup (beginnt mit „{“) stellt alles wieder her.</p>
+      <textarea id="imp" rows="5" placeholder="Mitochondrium ; Kraftwerk der Zelle"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="import">In Stapel importieren</button><button class="btn" data-act="exportCopy">Backup kopieren</button></div>
+      <p class="small" id="impMsg"></p>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Alle Karten</h2>
+    <div class="row"><select id="fDeck" style="flex:1 1 140px"></select><input type="text" id="fQ" placeholder="Suchen …" style="flex:2 1 160px"></div>
+    <div class="list" id="clist"></div>
+  </section>
+</div></main>
+
+<main id="v-ki" class="view" hidden><div class="wrap" style="padding-block:24px">
+  <section class="panel" id="ki"></section>
+</div></main>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding-top:24px}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.tile b{display:block;font:700 clamp(30px,5vw,42px)/1 Rubik,sans-serif;margin-bottom:6px}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:3px;overflow-x:auto;padding:6px 0}
+.heat i{border-radius:3px;background:var(--soft)}
+.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:15px}
+.bar div{height:18px;border-radius:5px;background:var(--rule)}.bar span:last-child{text-align:right;font-weight:700}
+</style>
+<main id="v-statistik" class="view" hidden><div class="wrap" style="padding-bottom:40px">
+  <div class="tiles" id="tiles"></div>
+  <div class="two" style="padding-top:18px">
+    <section class="panel"><h2>Deine letzten 16 Wochen</h2><p class="small mute">Jedes Kästchen ist ein Tag. Je dunkler, desto mehr Karten.</p><div class="heat" id="heat"></div></section>
+    <section class="panel"><h2>Fällig in den nächsten 7 Tagen</h2><div class="bars" id="fc" style="margin-top:12px"></div></section>
+  </div>
+</div></main>
+
+<style>
+.mbg{position:fixed;inset:0;background:rgba(10,12,18,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.mbg[hidden]{display:none}
+.mbox{background:var(--card);border-radius:16px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.mbox h2{font-size:22px}
+</style>
+<div class="mbg" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\n/g,'<br>');
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
+let view='lernen',sess=null;
+const DAY=864e5,MIN=6e4,KEY='karteo-v1';
+const COLORS=['#ffe066','#9ad1f5','#ffb3c1','#c8e6a0','#d7c2f5','#ffc98a'];
+const sod=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const newCard=(deck,front,back)=>({id:uid(),deck,front:String(front),back:String(back),state:'new',due:0,ivl:0,ease:2.5,step:0,reps:0,lapses:0,created:Date.now()});
+function seed(){
+  const a={id:uid(),name:'Neurobiologie (Beispiel)',color:COLORS[0]},b={id:uid(),name:'Englisch-Vokabeln (Beispiel)',color:COLORS[1]};
+  const A=[['Ruhepotenzial einer Nervenzelle','Etwa −70 mV, innen negativ. Gehalten durch Kalium-Leckkanäle und die Natrium-Kalium-Pumpe.'],['Was löst ein Aktionspotenzial aus?','Eine Depolarisation über den Schwellenwert (ca. −50 mV) am Axonhügel: spannungsgesteuerte Na⁺-Kanäle öffnen sich.'],['Alles-oder-Nichts-Prinzip','Wird der Schwellenwert erreicht, entsteht immer ein Aktionspotenzial gleicher Höhe, darunter gar keins.'],['Repolarisation','Na⁺-Kanäle schließen, K⁺-Kanäle öffnen. K⁺ strömt aus, das Membranpotenzial wird wieder negativ.'],['Refraktärzeit','Phase nach einem Aktionspotenzial, in der die Na⁺-Kanäle inaktiviert sind. Dadurch läuft die Erregung nur in eine Richtung.'],['Saltatorische Erregungsleitung','Das Aktionspotenzial springt an myelinisierten Axonen von Schnürring zu Schnürring und ist dadurch schneller.'],['Ablauf an der chemischen Synapse','AP erreicht Endknöpfchen → Ca²⁺ strömt ein → Vesikel schütten Transmitter aus → Bindung an Rezeptoren → Ionenkanäle öffnen → EPSP oder IPSP.'],['Aufgabe der Acetylcholinesterase','Sie spaltet Acetylcholin im synaptischen Spalt und beendet so die Signalübertragung.']];
+  const B=[['nevertheless','trotzdem, dennoch'],['to emphasise','betonen, hervorheben'],['reliable','zuverlässig'],['approach','Ansatz, Herangehensweise'],['to argue','argumentieren, behaupten'],['consequence','Folge, Konsequenz']];
+  return {v:1,decks:[a,b],cards:[...A.map(p=>newCard(a.id,...p)),...B.map(p=>newCard(b.id,...p))],log:[],settings:{newPerDay:20,mode:'klassisch'},savedAt:0,isSeed:true};
+}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.cards))S=seed();
+function fix(){S.decks=S.decks||[];S.cards=S.cards||[];S.log=S.log||[];S.settings={newPerDay:20,mode:'klassisch',...(S.settings||{})}}
+fix();
+
+/* ---------- Speichern ---------- */
+let ref=null,saving=false,pending=false,timer=null;
+const setSync=t=>{$('#sync').textContent=t};
+function save(){
+  delete S.isSeed;S.savedAt=Date.now();
+  const cut=Date.now()-150*DAY;if(S.log.length>9000)S.log=S.log.filter(e=>e.t>cut).slice(-9000);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(timer);timer=setTimeout(push,700);
+}
+async function push(){
+  if(!ref)return;if(saving){pending=true;return}
+  saving=true;setSync('Speichert …');
+  try{await ref.set({json:JSON.stringify(S),savedAt:S.savedAt});setSync('Gespeichert in deinem Claude-Konto')}
+  catch(e){setSync('Nur auf diesem Gerät gespeichert')}
+  saving=false;if(pending){pending=false;push()}
+}
+const within=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+(async()=>{
+  try{
+    if(!window.claude||!claude.use){setSync('Nur auf diesem Gerät gespeichert');return}
+    const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u){setSync('Nur auf diesem Gerät gespeichert');return}
+    const id=await u.id();
+    ref=d.collection('data/users/'+id).doc('karteo');
+    const snap=await within(ref.get(),10000);
+    const v=snap&&(typeof snap.data==='function'?snap.data():(snap.data!==undefined?snap.data:snap));
+    if(v&&typeof v.json==='string'){
+      const r=JSON.parse(v.json);
+      if(S.isSeed||(r.savedAt||0)>(S.savedAt||0)){S=r;fix();try{localStorage.setItem(KEY,v.json)}catch(e){}route()}
+      else push();
+      setSync('Gespeichert in deinem Claude-Konto');
+    }else if(!S.isSeed){push()}else setSync('Gespeichert in deinem Claude-Konto');
+  }catch(e){setSync('Nur auf diesem Gerät gespeichert')}
+})();
+let sample=null;
+(async()=>{try{if(window.claude&&claude.use)sample=await claude.use('sample')}catch(e){}if(view==='ki')renderKI()})();
+
+/* ---------- Lernplan (Spaced Repetition) ---------- */
+const STEPS=[MIN,10*MIN];
+function grad(c,days,now){c.state='review';c.step=0;c.ivl=Math.min(3650,Math.max(1,Math.round(days)));c.due=now+c.ivl*DAY}
+function sched(c0,g,now=Date.now()){
+  const c={...c0};c.reps++;
+  if(c.state==='new'||c.state==='learn'){
+    if(g===1){c.state='learn';c.step=0;c.due=now+STEPS[0]}
+    else if(g===2){c.state='learn';c.due=now+(c.step===0?6*MIN:STEPS[c.step])}
+    else if(g===3){if(c.step+1>=STEPS.length)grad(c,c.ivl||1,now);else{c.state='learn';c.step++;c.due=now+STEPS[c.step]}}
+    else grad(c,c.ivl?c.ivl*1.5:4,now);
+  }else{
+    if(g===1){c.lapses++;c.ease=Math.max(1.3,c.ease-.2);c.ivl=Math.max(1,Math.round(c.ivl*.3));c.state='learn';c.step=1;c.due=now+STEPS[1]}
+    else{
+      const good=Math.max(c.ivl+1,Math.round(c.ivl*c.ease));
+      let n=g===2?Math.max(1,Math.round(c.ivl*1.2)):g===3?good:Math.max(good+1,Math.round(c.ivl*c.ease*1.3));
+      if(g===2)c.ease=Math.max(1.3,c.ease-.15);if(g===4)c.ease+=.15;
+      grad(c,n,now);
+    }
+  }
+  return c;
+}
+function span(ms){const m=ms/MIN;if(m<60)return Math.max(1,Math.round(m))+' Min';const h=m/60;if(h<24)return Math.round(h)+' Std';const d=h/24;if(d<31)return Math.round(d)+' T';if(d<365)return Math.round(d/30)+' Mon';return (d/365).toFixed(1).replace('.',',')+' J'}
+const newToday=deck=>{const t=sod();return S.log.filter(e=>e.t>=t&&e.n&&e.d===deck).length};
+const newLeft=deck=>Math.max(0,S.settings.newPerDay-newToday(deck));
+function counts(deck){
+  const now=Date.now(),eod=sod()+DAY;let n=0,l=0,r=0;
+  for(const c of S.cards){if(c.deck!==deck)continue;if(c.state==='new')n++;else if(c.state==='learn'){if(c.due<=now+20*MIN)l++}else if(c.due<eod)r++}
+  return {n:Math.min(n,newLeft(deck)),l,r};
+}
+function totals(){return S.decks.reduce((a,d)=>{const k=counts(d.id);a.n+=k.n;a.l+=k.l;a.r+=k.r;return a},{n:0,l:0,r:0})}
+function streak(){const days=new Set(S.log.map(e=>dkey(e.t)));let d=new Date();if(!days.has(dkey(d)))d.setDate(d.getDate()-1);let s=0;while(days.has(dkey(d))){s++;d.setDate(d.getDate()-1)}return s}
+
+/* ---------- Ansichten ---------- */
+const VIEWS=['lernen','karten','ki','statistik'];
+function show(v){view=v;for(const el of document.querySelectorAll('.view'))el.hidden=el.id!=='v-'+v;for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===v||(v==='study'&&a.dataset.v==='lernen'))}
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'lernen';if(view==='study'&&v==='lernen'&&sess)return renderStudy();show(v);({lernen:renderHome,karten:renderCards,ki:renderKI,statistik:renderStats})[v]()}
+window.addEventListener('hashchange',()=>{sess=null;route()});
+
+function renderHome(){
+  const t=totals(),sum=t.n+t.l+t.r,s=streak();
+  $('#hero').innerHTML=`<div class="hn">${sum}</div><div style="flex:1 1 260px"><h1>${sum?'Karten warten heute auf dich':'Für heute ist alles erledigt'}</h1><p>${t.r} Wiederholungen · ${t.l} in der Lernphase · ${t.n} neue Karten<br>Serie: <b>${s} ${s===1?'Tag':'Tage'}</b></p><div class="row">${sum?'<button class="btn dark" data-act="study" data-deck="">Alles lernen</button>':''}</div></div>`;
+  $('#decks').innerHTML=S.decks.map(d=>{const k=counts(d.id),tot=S.cards.filter(c=>c.deck===d.id).length,any=k.n+k.l+k.r;
+    return `<article class="deck" style="--dc:${esc(d.color)}"><div class="tab"></div><h3>${esc(d.name)}</h3><p class="mute small" style="margin:4px 0 0">${tot} ${tot===1?'Karte':'Karten'}</p><div class="cnt"><span class="cn">${k.n} neu</span><span class="cl">${k.l} lernen</span><span class="cr">${k.r} fällig</span></div><div class="row"><button class="btn ${any?'dark':''}" data-act="study" data-deck="${esc(d.id)}" ${any?'':'disabled'}>Lernen</button><button class="btn" data-act="cram" data-deck="${esc(d.id)}" ${tot?'':'disabled'} title="Alle Karten durchgehen, ohne den Lernplan zu ändern">Testmodus</button></div><div class="row"><button class="lnk" data-act="renameDeck" data-deck="${esc(d.id)}">Umbenennen</button><button class="lnk" data-act="delDeck" data-deck="${esc(d.id)}">Löschen</button></div></article>`}).join('')+
+  `<div class="newdeck"><h3>Neuer Stapel</h3><input type="text" id="ndName" placeholder="z. B. Physik – Kondensator"><button class="btn" data-act="newDeck">Stapel anlegen</button><p class="small mute" style="margin:0">Der <b>Testmodus</b> fragt alle Karten eines Stapels ab, ohne deinen Lernplan zu verändern. Gut für den Abend vor einem Test.</p></div>`;
+  $('#seednote').hidden=!S.decks.some(d=>/\(Beispiel\)$/.test(d.name));
+}
+
+/* ---------- Lernen ---------- */
+function startStudy(deck,cram){
+  sess={deck:deck||null,cram:!!cram,done:0,card:null,revealed:false,undo:null,force:null,queue:null};
+  if(cram)sess.queue=shuffle(S.cards.filter(c=>c.deck===deck).map(c=>c.id));
+  show('study');nextAndRender();
+}
+function pool(){return S.cards.filter(c=>!sess.deck||c.deck===sess.deck)}
+function nextCard(){
+  if(sess.force){const c=S.cards.find(x=>x.id===sess.force);sess.force=null;if(c)return c}
+  if(sess.cram){while(sess.queue.length){const c=S.cards.find(x=>x.id===sess.queue[0]);if(c)return c;sess.queue.shift()}return null}
+  const now=Date.now(),eod=sod()+DAY,p=pool(),by=(a,b)=>a.due-b.due;
+  const learn=p.filter(c=>c.state==='learn'&&c.due<=now).sort(by);if(learn.length)return learn[0];
+  const rev=p.filter(c=>c.state==='review'&&c.due<eod).sort(by);
+  const nw=p.filter(c=>c.state==='new'&&newLeft(c.deck)>0).sort((a,b)=>a.created-b.created);
+  if(nw.length&&(!rev.length||sess.done%3===2))return nw[0];
+  if(rev.length)return rev[0];
+  return p.filter(c=>c.state==='learn'&&c.due<=now+20*MIN).sort(by)[0]||null;
+}
+function nextAndRender(){const c=nextCard();sess.card=c;sess.revealed=false;sess.pick=null;sess.typed=null;sess.ok=null;sess.opts=null;sess.exp=null;renderStudy()}
+const deckOf=id=>S.decks.find(d=>d.id===id);
+function mcOptions(c){const others=[...new Set(S.cards.filter(x=>x.deck===c.deck&&x.id!==c.id&&x.back.trim()!==c.back.trim()).map(x=>x.back))];if(others.length<3)return null;return shuffle([c.back,...shuffle(others).slice(0,3)])}
+const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function isClose(typed,back){const t=norm(typed);if(!t)return false;const parts=[back,...String(back).split(/[,;\/]| oder /)].map(norm).filter(Boolean);return parts.some(p=>1-lev(t,p)/Math.max(t.length,p.length)>=.85)}
+
+function renderStudy(){
+  const el=$('#study'),c=sess.card,mode=S.settings.mode,title=sess.deck?esc(deckOf(sess.deck)?.name):'Alle Stapel';
+  const k=sess.deck?counts(sess.deck):totals();
+  const top=`<div class="stop"><h2>${title}${sess.cram?' · Testmodus':''}</h2>${sess.cram?`<div class="pills"><span>${sess.queue.length} übrig</span></div>`:`<div class="pills"><span class="cn">${k.n} neu</span><span class="cl">${k.l} lernen</span><span class="cr">${k.r} fällig</span></div>`}
+    <div class="seg" role="group" aria-label="Abfrageart">${['klassisch','eintippen','auswahl'].map(m=>`<button data-act="mode" data-m="${m}" class="${mode===m?'on':''}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div>
+    ${sess.undo?'<button class="lnk" data-act="undo">Rückgängig</button>':''}<button class="btn" data-act="end">Beenden</button></div>`;
+  if(!c){el.innerHTML=top+`<div class="done"><h2>Geschafft!</h2><p>${sess.done} ${sess.done===1?'Karte':'Karten'} in dieser Runde. Serie: ${streak()} ${streak()===1?'Tag':'Tage'}.</p><button class="btn dark" data-act="end">Zur Übersicht</button></div>`;return}
+  const d=deckOf(c.deck);
+  let body='';
+  if(mode==='auswahl'&&!sess.opts)sess.opts=mcOptions(c);
+  if(!sess.revealed){
+    if(mode==='eintippen')body=`<label for="typ">Deine Antwort</label><input type="text" id="typ" autocomplete="off" autocapitalize="off"><button class="btn dark" data-act="check">Prüfen</button>`;
+    else if(mode==='auswahl'&&sess.opts)body=`<div class="mc">${sess.opts.map((o,i)=>`<button data-act="pick" data-i="${i}">${fmt(o)}</button>`).join('')}</div>`;
+    else body=(mode==='auswahl'?'<p class="small mute">Für die Auswahl braucht der Stapel mindestens 4 verschiedene Antworten.</p>':'')+'<button class="btn dark" data-act="reveal">Antwort zeigen <span class="small">(Leertaste)</span></button>';
+  }else{
+    let v='';
+    if(sess.typed!=null)v=`<p class="verdict ${sess.ok?'ok':'no'}">${sess.ok?'Richtig!':'Nicht ganz.'} Deine Antwort: „${esc(sess.typed)}“</p>`;
+    if(sess.pick!=null)v=`<div class="mc">${sess.opts.map((o,i)=>`<button disabled class="${o===c.back?'right':i===sess.pick?'wrong':''}">${fmt(o)}</button>`).join('')}</div>`;
+    const sug=sess.ok==null?0:sess.ok?3:1;
+    const labels=['Nochmal','Schwer','Gut','Leicht'];
+    body=v+(sess.cram?`<div class="grades" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="g1 ${sug===1?'sug':''}" data-act="grade" data-g="1">Wusste ich nicht<span>kommt nochmal (1)</span></button><button class="g3 ${sug===3?'sug':''}" data-act="grade" data-g="3">Wusste ich<span>weiter (3)</span></button></div>`
+      :`<div class="grades">${[1,2,3,4].map(g=>`<button class="g${g} ${sug===g?'sug':''}" data-act="grade" data-g="${g}">${labels[g-1]}<span>${span(sched(c,g).due-Date.now())} · Taste ${g}</span></button>`).join('')}</div>`)+
+      `<div class="row">${sample?'<button class="lnk" data-act="explain">Erklär mir das (KI)</button>':''}<button class="lnk" data-act="editCur">Karte bearbeiten</button></div>${sess.exp!=null?`<div class="explain" id="exp">${esc(sess.exp)}</div>`:''}`;
+  }
+  el.innerHTML=top+`<article class="kc" style="--dc:${esc(d?.color||COLORS[0])}"><div class="qf">${fmt(c.front)}</div>${sess.revealed?`<div class="ans">${fmt(c.back)}</div>`:''}</article><div class="ctrl">${body}</div>`;
+  const t=$('#typ');if(t)t.focus();
+}
+function grade(g){
+  const c=sess.card;if(!c||!sess.revealed)return;
+  sess.undo={card:{...c},log:S.log.length,done:sess.done,queue:sess.queue?[...sess.queue]:null};
+  if(sess.cram){sess.queue.shift();if(g===1)sess.queue.push(c.id)}
+  else{const u=sched(c,g);S.cards[S.cards.findIndex(x=>x.id===c.id)]=u;S.log.push({t:Date.now(),c:c.id,d:c.deck,g,n:c.state==='new'?1:0,r:c.state==='review'?1:0})}
+  sess.done++;save();nextAndRender();
+}
+
+/* ---------- Karten ---------- */
+const deckOpts=sel=>S.decks.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?'selected':''}>${esc(d.name)}</option>`).join('');
+function badge(c){if(c.state==='new')return 'neu';if(c.state==='learn')return 'lernt';const d=c.due-Date.now();return d<=0?'fällig':'in '+span(d)}
+function renderCards(){
+  const ad=$('#aDeck').value,fd=$('#fDeck').value;
+  $('#aDeck').innerHTML=deckOpts(ad||S.decks[0]?.id);
+  $('#fDeck').innerHTML='<option value="">Alle Stapel</option>'+deckOpts(fd);
+  renderList();
+}
+function renderList(){
+  const fd=$('#fDeck').value,q=norm($('#fQ').value);
+  const L=S.cards.filter(c=>(!fd||c.deck===fd)&&(!q||norm(c.front+' '+c.back).includes(q)));
+  $('#clist').innerHTML=L.length?L.slice(0,400).map(c=>`<button class="it" data-act="editCard" data-id="${esc(c.id)}"><b>${esc(c.front)}</b><span class="badge">${badge(c)}</span><em>${esc(c.back)}</em></button>`).join('')+(L.length>400?`<p class="small mute">… und ${L.length-400} weitere. Nutze die Suche.</p>`:''):'<p class="mute">Keine Karten gefunden.</p>';
+}
+$('#fDeck').addEventListener('change',renderList);$('#fQ').addEventListener('input',renderList);
+function addCard(){const f=$('#aF').value.trim(),b=$('#aB').value.trim(),d=$('#aDeck').value;if(!d){$('#aMsg').textContent='Lege zuerst einen Stapel an.';return}if(!f||!b){$('#aMsg').textContent='Bitte Vorder- und Rückseite ausfüllen.';return}S.cards.push(newCard(d,f,b));save();$('#aF').value=$('#aB').value='';$('#aMsg').textContent='Karte gespeichert ✓';$('#aF').focus();renderList()}
+for(const id of ['aF','aB'])$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();addCard()}});
+
+/* ---------- KI-Karten ---------- */
+let gen=null;
+function renderKI(){
+  const el=$('#ki');
+  if(!sample){el.innerHTML='<h2>KI-Karten</h2><p class="mute">Die KI ist in dieser Ansicht gerade nicht verfügbar. Öffne Karteo über claude.ai, dann kann Claude dir Karten aus deinem Hefter-Text erstellen.</p>';return}
+  el.innerHTML=`<h2>Karten mit KI erstellen</h2><p class="mute small">Füge Text aus deinem Hefter oder Buch ein, oder schreib einfach ein Thema. Claude macht daraus Karteikarten, du wählst aus, welche du behältst.</p>
+  <label for="gT">Thema oder Material</label><textarea id="gT" rows="7" placeholder="z. B. Kondensator: Kapazität, Ladung, Spannung, Plattenkondensator, Energie im elektrischen Feld">${esc(gen?.text||'')}</textarea>
+  <div class="two" style="padding:0;gap:12px"><div><label for="gD">In Stapel</label><select id="gD">${deckOpts(gen?.deck)}<option value="__new">+ Neuer Stapel …</option></select></div>
+  <div><label for="gS">Art</label><select id="gS"><option>Fragen und Antworten</option><option>Begriffe und Definitionen</option><option>Vokabeln (Fremdsprache → Deutsch)</option><option>Formeln und Einheiten</option></select></div></div>
+  <div class="row" style="margin-top:12px"><select id="gN" style="width:auto"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><button class="btn dark" data-act="gen">Karten erstellen</button><span id="gMsg" class="small mute"></span></div><div id="gOut"></div>`;
+  if(gen?.cards)renderGen();
+}
+function renderGen(){$('#gOut').innerHTML=`<div class="list" style="max-height:none">${gen.cards.map((c,i)=>`<label class="it" style="grid-template-columns:auto minmax(0,1fr);margin:0;font-size:16px;font-weight:400"><input type="checkbox" data-gi="${i}" checked style="width:22px;height:22px;grid-row:span 2"><b style="white-space:normal">${esc(c.front)}</b><em style="white-space:normal;grid-column:2">${esc(c.back)}</em></label>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn dark" data-act="addGen">Ausgewählte hinzufügen</button></div>`}
+async function doGen(){
+  const text=$('#gT').value.trim();if(!text){$('#gMsg').textContent='Schreib erst ein Thema oder füge Text ein.';return}
+  let deck=$('#gD').value;
+  if(deck==='__new'){const name=await promptText('Name des neuen Stapels',text.slice(0,40));if(!name)return;const d={id:uid(),name,color:COLORS[S.decks.length%COLORS.length]};S.decks.push(d);save();deck=d.id}
+  const n=+$('#gN').value,style=$('#gS').value;
+  gen={text,deck,cards:null};$('#gMsg').textContent='Claude schreibt deine Karten …';$('#gOut').innerHTML='';
+  const prompt=`Du erstellst Lernkarteikarten für einen Schüler der 11. Klasse an einem deutschen Gymnasium.\nErstelle genau ${n} Karteikarten im Stil „${style}“ aus dem Material unten.\nRegeln: Jede Karte prüft genau einen Fakt. Vorderseite kurz und eindeutig. Rückseite höchstens zwei Sätze. Sprache Deutsch (bei Vokabeln: Vorderseite in der Fremdsprache, Rückseite Deutsch). Keine doppelten Karten. Nur fachlich korrekte Inhalte.\nAntworte NUR mit JSON in dieser Form: {"cards":[{"front":"...","back":"..."}]}\n\nMaterial:\n${text}`;
+  try{
+    let v;
+    if(typeof sample.json==='function')v=await sample.json(prompt,{modelTier:'default'});
+    else{const r=await sample(prompt,{modelTier:'default'});v=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1))}
+    const arr=(Array.isArray(v)?v:v?.cards)||[];
+    gen.cards=arr.filter(c=>c&&typeof c.front==='string'&&typeof c.back==='string'&&c.front.trim()&&c.back.trim()).map(c=>({front:c.front.trim(),back:c.back.trim()}));
+    if(view!=='ki')return;
+    $('#gMsg').textContent=gen.cards.length?gen.cards.length+' Karten vorgeschlagen. Häkchen weg bei denen, die du nicht willst.':'Es kamen keine Karten zurück. Versuch es mit mehr Text.';
+    renderGen();
+  }catch(e){$('#gMsg').textContent=e&&e.code==='rate_limited'?'Gerade zu viele Anfragen. Warte kurz und versuch es nochmal.':e&&e.code==='not_granted'?'Die KI wurde nicht freigegeben.':'Das hat nicht geklappt. Versuch es nochmal.'}
+}
+
+/* ---------- Statistik ---------- */
+function renderStats(){
+  const t=sod(),today=S.log.filter(e=>e.t>=t).length,mature=S.cards.filter(c=>c.state==='review'&&c.ivl>=21).length;
+  const rv=S.log.filter(e=>e.r&&e.t>Date.now()-30*DAY),rate=rv.length?Math.round(100*rv.filter(e=>e.g>1).length/rv.length):null,s=streak();
+  $('#tiles').innerHTML=[[s,s===1?'Tag Serie':'Tage Serie'],[today,'heute gelernt'],[S.cards.length,'Karten gesamt'],[mature,'gefestigt (21+ Tage)'],[rate==null?'–':rate+' %','richtig erinnert (30 Tage)']].map(([b,l])=>`<div class="tile"><b>${b}</b>${l}</div>`).join('');
+  const per={};for(const e of S.log){const k=dkey(e.t);per[k]=(per[k]||0)+1}
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7)-15*7);
+  let cells='';const max=Math.max(1,...Object.values(per));
+  for(let i=0;i<112;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(d>new Date()){cells+='<i style="opacity:0"></i>';continue}const n=per[dkey(d)]||0;cells+=`<i title="${d.toLocaleDateString('de-DE')}: ${n}" style="${n?`background:color-mix(in srgb,var(--rule) ${25+Math.round(75*n/max)}%,var(--soft))`:''}"></i>`}
+  $('#heat').innerHTML=cells;
+  const days=[...Array(7)].map((_,i)=>{const a=t+i*DAY,b=a+DAY;return S.cards.filter(c=>c.state!=='new'&&(i===0?c.due<b:c.due>=a&&c.due<b)).length});
+  const fm=Math.max(1,...days);
+  $('#fc').innerHTML=days.map((n,i)=>{const d=new Date(t+i*DAY);return `<div class="bar"><span>${i===0?'Heute':i===1?'Morgen':d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})}</span><div style="width:${n?Math.max(3,100*n/fm):0}%"></div><span>${n}</span></div>`}).join('');
+}
+
+/* ---------- Dialoge ---------- */
+let mres=null;
+function openModal(html){$('#mbox').innerHTML=html;$('#modal').hidden=false;const f=$('#mbox').querySelector('input,textarea,button');if(f)f.focus()}
+function closeModal(v){$('#modal').hidden=true;if(mres){const r=mres;mres=null;r(v)}}
+const ask=(msg,ok)=>new Promise(r=>{mres=r;openModal(`<h2>${esc(msg)}</h2><div class="row" style="margin-top:18px"><button class="btn dark" data-act="mok">${esc(ok)}</button><button class="btn" data-act="mno">Abbrechen</button></div>`)});
+const promptText=(title,val)=>new Promise(r=>{mres=r;openModal(`<h2>${esc(title)}</h2><input type="text" id="pt" value="${esc(val||'')}" style="margin-top:14px"><div class="row" style="margin-top:14px"><button class="btn dark" data-act="ptok">OK</button><button class="btn" data-act="mno">Abbrechen</button></div>`)});
+function editCard(id){
+  const c=S.cards.find(x=>x.id===id);if(!c)return;
+  openModal(`<h2>Karte bearbeiten</h2><label for="eD">Stapel</label><select id="eD">${deckOpts(c.deck)}</select><label for="eF">Vorderseite</label><textarea id="eF" rows="3">${esc(c.front)}</textarea><label for="eB">Rückseite</label><textarea id="eB" rows="4">${esc(c.back)}</textarea><p class="small mute">Status: ${badge(c)} · ${c.reps}× gelernt · ${c.lapses}× vergessen</p><div class="row"><button class="btn dark" data-act="eSave" data-id="${esc(c.id)}">Speichern</button><button class="btn" data-act="mno">Abbrechen</button><button class="lnk" data-act="eReset" data-id="${esc(c.id)}">Als neu lernen</button><button class="lnk" data-act="eDel" data-id="${esc(c.id)}" style="color:var(--bad)">Löschen</button></div>`);
+}
+const afterEdit=()=>{if(view==='study'&&sess){sess.card=S.cards.find(x=>x.id===sess.card?.id)||null;if(!sess.card)nextAndRender();else renderStudy()}else route()};
+
+/* ---------- Klicks & Tasten ---------- */
+const act={
+  study:b=>startStudy(b.dataset.deck),cram:b=>startStudy(b.dataset.deck,true),
+  reveal:()=>{sess.revealed=true;renderStudy()},
+  check:()=>{const v=$('#typ').value;sess.typed=v;sess.ok=isClose(v,sess.card.back);sess.revealed=true;renderStudy()},
+  pick:b=>{sess.pick=+b.dataset.i;sess.ok=sess.opts[sess.pick]===sess.card.back;sess.revealed=true;renderStudy()},
+  grade:b=>grade(+b.dataset.g),
+  mode:b=>{S.settings.mode=b.dataset.m;Object.assign(sess,{opts:null,revealed:false,pick:null,typed:null,ok:null,exp:null});save();renderStudy()},
+  undo:()=>{const u=sess.undo;if(!u)return;const i=S.cards.findIndex(x=>x.id===u.card.id);if(i>=0)S.cards[i]=u.card;S.log.length=u.log;sess.done=u.done;if(u.queue)sess.queue=u.queue;sess.undo=null;sess.force=u.card.id;save();nextAndRender()},
+  end:()=>{sess=null;show('lernen');renderHome();history.replaceState(null,'','#lernen')},
+  explain:async()=>{const c=sess.card;sess.exp='Claude denkt nach …';renderStudy();
+    try{await sample(`Ein Schüler der 11. Klasse lernt mit Karteikarten. Erkläre ihm auf Deutsch in höchstens 5 kurzen Sätzen, warum die Antwort stimmt, und gib eine Eselsbrücke, falls es eine gute gibt. Kein Markdown.\n\nFrage: ${c.front}\nAntwort: ${c.back}`,{modelTier:'quick',onText:({text})=>{if(sess&&sess.card===c){sess.exp=text;const e=$('#exp');if(e)e.textContent=text}}})}
+    catch(e){if(sess&&sess.card===c){sess.exp='Die Erklärung hat gerade nicht geklappt.';renderStudy()}}},
+  editCur:()=>editCard(sess.card.id),editCard:b=>editCard(b.dataset.id),
+  eSave:b=>{const c=S.cards.find(x=>x.id===b.dataset.id);const f=$('#eF').value.trim(),bk=$('#eB').value.trim();if(!c||!f||!bk)return;c.front=f;c.back=bk;c.deck=$('#eD').value;save();closeModal();afterEdit()},
+  eReset:b=>{const c=S.cards.find(x=>x.id===b.dataset.id);if(c)Object.assign(c,{state:'new',due:0,ivl:0,ease:2.5,step:0});save();closeModal();afterEdit()},
+  eDel:b=>{S.cards=S.cards.filter(x=>x.id!==b.dataset.id);if(sess?.queue)sess.queue=sess.queue.filter(x=>x!==b.dataset.id);save();closeModal();afterEdit()},
+  mok:()=>closeModal(true),mno:()=>closeModal(null),ptok:()=>closeModal($('#pt').value.trim()||null),
+  newDeck:()=>{const n=$('#ndName').value.trim();if(!n){$('#ndName').focus();return}S.decks.push({id:uid(),name:n,color:COLORS[S.decks.length%COLORS.length]});save();renderHome()},
+  renameDeck:async b=>{const d=deckOf(b.dataset.deck);const n=await promptText('Stapel umbenennen',d.name);if(n){d.name=n;save();renderHome()}},
+  delDeck:async b=>{const d=deckOf(b.dataset.deck),n=S.cards.filter(c=>c.deck===d.id).length;if(await ask(`„${d.name}“ mit ${n} Karten löschen?`,'Löschen')){S.decks=S.decks.filter(x=>x.id!==d.id);S.cards=S.cards.filter(c=>c.deck!==d.id);save();renderHome()}},
+  addCard,
+  import:()=>{const raw=$('#imp').value.trim(),m=$('#impMsg');if(!raw)return;
+    if(raw.startsWith('{')){try{const r=JSON.parse(raw);if(!Array.isArray(r.cards)||!Array.isArray(r.decks))throw 0;ask(`Backup mit ${r.cards.length} Karten laden? Deine jetzigen Karten werden ersetzt.`,'Backup laden').then(ok=>{if(!ok)return;S=r;fix();save();$('#imp').value='';m.textContent='Backup geladen ✓';renderCards()})}catch(e){m.textContent='Das ist kein gültiges Karteo-Backup.'}return}
+    const d=$('#aDeck').value;if(!d){m.textContent='Lege zuerst einen Stapel an.';return}let n=0;
+    for(const line of raw.split(/\r?\n/)){const p=line.includes('\t')?line.split('\t'):line.split(/\s*;\s*/);if(p.length>=2&&p[0].trim()&&p[1].trim()){S.cards.push(newCard(d,p[0].trim(),p.slice(1).join('; ').replace(/<br\s*\/?>/gi,'\n').trim()));n++}}
+    save();$('#imp').value='';m.textContent=`${n} Karten in „${deckOf(d).name}“ importiert.`;renderList()},
+  exportCopy:async()=>{const m=$('#impMsg');try{await navigator.clipboard.writeText(JSON.stringify(S));m.textContent='Backup kopiert. Füge es z. B. in eine Notiz ein.'}catch(e){$('#imp').value=JSON.stringify(S);m.textContent='Das Backup steht jetzt im Feld oben. Markiere und kopiere es.'}},
+  gen:doGen,
+  addGen:()=>{const keep=[...document.querySelectorAll('[data-gi]')].filter(x=>x.checked).map(x=>gen.cards[+x.dataset.gi]);for(const c of keep)S.cards.push(newCard(gen.deck,c.front,c.back));save();const name=deckOf(gen.deck)?.name;gen=null;renderKI();$('#gMsg').textContent=`${keep.length} Karten zu „${name}“ hinzugefügt ✓`},
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=act[b.dataset.act];if(f)f(b,e)});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal(null)});
+document.addEventListener('keydown',e=>{
+  if(!$('#modal').hidden){if(e.key==='Escape')closeModal(null);if(e.key==='Enter'&&e.target.id==='pt')closeModal($('#pt').value.trim()||null);return}
+  if(view!=='study'||!sess||!sess.card)return;
+  if(e.target.id==='typ'){if(e.key==='Enter'){e.preventDefault();act.check()}return}
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(!sess.revealed&&(e.key===' '||e.key==='Enter')&&S.settings.mode!=='eintippen'){e.preventDefault();if(S.settings.mode==='auswahl'&&sess.opts)return;act.reveal()}
+  else if(sess.revealed&&/^[1-4]$/.test(e.key)){const g=+e.key;if(sess.cram&&g!==1&&g!==3)return;grade(g)}
+  else if(!sess.revealed&&S.settings.mode==='auswahl'&&sess.opts&&/^[1-4]$/.test(e.key)){const i=+e.key-1;sess.pick=i;sess.ok=sess.opts[i]===sess.card.back;sess.revealed=true;renderStudy()}
+});
+for(const a of document.querySelectorAll('nav a'))a.addEventListener('click',e=>{if(location.hash==='#'+a.dataset.v){e.preventDefault();sess=null;route()}});
+setInterval(()=>{if(view==='lernen')renderHome()},60000);
+route();
+}
+</script>
+</body>
+</html>

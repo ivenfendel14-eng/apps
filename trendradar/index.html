@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trendradar Mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: schnell, selbstbewusst, wie ein Sneaker-Drop-Board
+   IDEA: Preisschild + Drop-Liste aus einem Streetwear-Store
+   PICTURE: die Trend-Liste selbst, jedes Teil als gezeichnetes Kleidungsstück
+   COLOUR+TYPE: Weiß, Tinte, Signal-Orange, Schoko-Braun (Farbe der Saison); Archivo 900 + Inter
+   LAYOUT: Titelzeile, Suchleiste, Filterleiste, Raster aus Karten, Detail als Overlay */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121011);--ink:light-dark(#141214,#f3efe9);--mut:light-dark(#6b6660,#a59f97);--line:light-dark(#e7e2dc,#2d2926);--card:light-dark(#f6f3ef,#1c1917);--acc:#ff4b1f;--choc:light-dark(#5b3a29,#c89b7b);--pane:light-dark(#ffffff,#1a1716)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs></svg>
+
+<style>
+.top{background:var(--ink);color:var(--bg)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.top h1{font-size:clamp(34px,6vw,52px);font-weight:900;letter-spacing:-.02em}
+.top h1 span{color:var(--acc)}
+.top p{margin:6px 0 0;opacity:.75;max-width:60ch}
+.stamp{border:2px solid var(--acc);color:var(--acc);padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}
+</style>
+<header class="band top"><div class="wrap">
+  <div><h1>Trend<span>radar</span></h1><p>Was gerade wirklich läuft, wo du es kaufen kannst und welche Größe du nehmen solltest.</p></div>
+  <div class="stamp" id="count">Stand: Dezember 2026</div>
+</div></header>
+
+<style>
+.search{background:var(--acc);padding-block:16px}
+.sbox{display:flex;gap:10px;flex-wrap:wrap}
+.sbox input{flex:1 1 260px;height:52px;border:0;border-radius:12px;padding:0 16px;font-size:16px;background:#fff;color:#141214}
+.btn{height:52px;padding:0 18px;border-radius:12px;border:0;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;border:2px solid currentColor;color:#141214}
+.hint{font-size:13px;color:#2a1208;margin:8px 0 0}
+#ai{display:none}
+.airesp{margin-top:12px;background:#fff;color:#141214;border-radius:12px;padding:14px 16px;display:none}
+.airesp b{font-family:Archivo,sans-serif}
+</style>
+<section class="band search"><div class="wrap">
+  <form class="sbox" id="sform">
+    <label for="q" class="sr" style="position:absolute;left:-9999px">Suche</label>
+    <input id="q" type="search" placeholder="z. B. „warme Jacke unter 150 €“ oder „Samba“" autocomplete="off">
+    <button class="btn" id="ai" type="button">KI-Trendsuche</button>
+    <button class="btn ghost" id="clr" type="button">Zurücksetzen</button>
+  </form>
+  <p class="hint" id="hint">Tippen filtert sofort die Liste unten.</p>
+  <div class="airesp" id="airesp" aria-live="polite"></div>
+</div></section>
+
+<style>
+.bar{border-bottom:1px solid var(--line);padding-block:14px;position:sticky;top:0;background:var(--bg);z-index:5}
+.chips{display:flex;gap:8px;padding-bottom:4px}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px;align-items:center}
+.ctl label{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.ctl select{height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.ctl input[type=range]{width:150px;accent-color:var(--acc)}
+.ctl output{font-weight:600;color:var(--ink);white-space:nowrap}
+.tog{height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:transparent;cursor:pointer}
+.tog[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+</style>
+<nav class="band bar" aria-label="Filter"><div class="wrap">
+  <div class="chips scroll" id="cats"></div>
+  <div class="ctl">
+    <label>Stil <select id="stil"><option value="">Alle</option><option>Streetwear</option><option>Clean</option><option>Old Money</option><option>Workwear</option><option>Retro</option><option>Gym</option></select></label>
+    <label>Sortieren <select id="sort"><option value="score">Trend-Score</option><option value="up">Steigt gerade</option><option value="pa">Preis aufsteigend</option><option value="pd">Preis absteigend</option><option value="name">Name</option></select></label>
+    <label>Max. Budget <input type="range" id="bud" min="20" max="400" step="10" value="400"><output id="budo">400 €</output></label>
+    <button class="tog" id="favt" aria-pressed="false">♥ Merkliste</button>
+    <button class="tog" id="proft" aria-expanded="false">Mein Größenprofil</button>
+  </div>
+</div></nav>
+
+<style>
+.prof{background:var(--card);display:none}
+.prof.open{display:block}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}
+.pgrid label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+.pgrid input,.pgrid select{height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.prof h2{font-size:22px;margin-bottom:4px}.prof p{margin:0 0 14px;color:var(--mut);font-size:14px}
+</style>
+<section class="band prof" id="prof"><div class="wrap">
+  <h2>Dein Größenprofil</h2>
+  <p>Wird nur in diesem Browser gespeichert. Damit rechnet die App bei jedem Teil eine Größen-Empfehlung aus.</p>
+  <div class="pgrid">
+    <label>Körpergröße (cm)<input id="ph" type="number" inputmode="numeric" min="140" max="215" placeholder="180"></label>
+    <label>Gewicht (kg)<input id="pw" type="number" inputmode="numeric" min="40" max="160" placeholder="75"></label>
+    <label>Schuhgröße (EU)<input id="ps" type="number" inputmode="decimal" step="0.5" min="35" max="50" placeholder="43"></label>
+    <label>Passform-Wunsch<select id="pf"><option value="0">Regular</option><option value="1">Oversized</option><option value="-1">Eng / Muscle-Fit</option></select></label>
+  </div>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:18px}
+.card{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;border:0;padding:0;text-align:left;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.pic{position:relative;aspect-ratio:6/5;display:grid;place-items:center}
+.pic svg{width:78%;height:78%}
+.score{position:absolute;top:10px;left:10px;background:var(--ink);color:var(--bg);font:800 15px Archivo,sans-serif;padding:4px 9px;border-radius:8px}
+.rise{position:absolute;top:10px;right:52px;background:var(--acc);color:#fff;font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px;white-space:nowrap}
+.fav{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:var(--pane);cursor:pointer;font-size:20px;color:var(--mut)}
+.fav[aria-pressed=true]{color:var(--acc)}
+.cb{padding:14px 16px 16px;display:grid;gap:6px}
+.cb h3{font-size:19px;font-weight:800}
+.price{font-weight:600;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:2px 8px;border-radius:6px;background:var(--bg);color:var(--mut)}
+.sz{font-size:13px;color:var(--choc);font-weight:600}
+.empty{padding:40px 0;color:var(--mut);text-align:center}
+.note{font-size:13px;color:var(--mut);margin:0 0 14px}
+.aihead{font:800 22px Archivo,sans-serif;margin:0 0 12px}
+</style>
+<main class="band"><div class="wrap">
+  <p class="note" id="res"></p>
+  <div id="aigrid" style="display:none;margin-bottom:28px"><p class="aihead">KI-Vorschläge für deine Suche</p><div class="grid" id="aicards"></div></div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>Nichts gefunden. Budget hochsetzen oder Filter zurücksetzen.</p>
+</div></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,8,8,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:0}
+.ov.open{display:flex}
+.sheet{background:var(--pane);width:min(860px,100%);max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px max(4vw,16px) 30px;position:relative}
+@media(min-width:700px){.ov{align-items:center;padding:20px}.sheet{border-radius:22px}}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:22px;cursor:pointer}
+.dhead{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:560px){.dhead{grid-template-columns:1fr}.dpic{max-width:220px}}
+.dpic{border-radius:16px;aspect-ratio:6/5;display:grid;place-items:center}.dpic svg{width:80%;height:80%}
+.dhead h2{font-size:clamp(26px,4vw,36px);font-weight:900;margin-bottom:8px}
+.meter{height:10px;background:var(--card);border-radius:99px;overflow:hidden;margin:6px 0 2px}.meter i{display:block;height:100%;background:var(--acc)}
+.sec{margin-top:20px}.sec h3{font-size:18px;margin-bottom:6px}.sec p{margin:0}
+.sizebox{background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.sizebox b{font:900 30px Archivo,sans-serif;color:var(--acc);white-space:nowrap}
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.shop{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px}
+.shop strong{font-size:16px}.shop small{color:var(--mut)}
+.shop a{color:var(--acc);font-weight:600;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}
+.shop a:hover{text-decoration:underline}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="sheet" id="sheet"></div></div>
+
+<footer class="band" style="border-top:1px solid var(--line);color:var(--mut);font-size:13px"><div class="wrap">
+  Trend-Score = Einschätzung aus aktuellen Trendberichten (Breuninger, H&amp;M, Mr Porter, FashionUnited, Lyst) für Herbst/Winter 2026. Preise sind ungefähre Spannen – der genaue Preis steht im Shop. Shop-Links öffnen die Suche des jeweiligen Shops.
+</div></footer>
+
+<script>
+{
+const SH={
+ zalando:{n:"Zalando",u:"https://www.zalando.de/catalog/?q=",t:"Online, kostenlose Rücksendung"},
+ aboutyou:{n:"About You",u:"https://www.aboutyou.de/suche?term=",t:"Online"},
+ hm:{n:"H&M",u:"https://www2.hm.com/de_de/search-results.html?q=",t:"Online + Filialen",st:1},
+ zara:{n:"Zara",u:"https://www.zara.com/de/de/search?searchTerm=",t:"Online + Filialen",st:1},
+ snipes:{n:"Snipes",u:"https://www.snipes.com/search?q=",t:"Online + Filialen",st:1},
+ footlocker:{n:"Foot Locker",u:"https://www.footlocker.de/de/search?query=",t:"Online + Filialen",st:1},
+ breuninger:{n:"Breuninger",u:"https://www.breuninger.com/de/search/?q=",t:"Online, eher Premium"},
+ vinted:{n:"Vinted",u:"https://www.vinted.de/catalog?search_text=",t:"Second Hand, oft deutlich günstiger"},
+ google:{n:"Preisvergleich",u:"https://www.google.com/search?tbm=shop&q=",t:"Alle Shops im Vergleich"}
+};
+const CATS=["Alle","Jacken","Hosen","Oberteile","Strick","Schuhe","Accessoires","Gym"];
+const SZ=["XS","S","M","L","XL","XXL"];
+const D=[
+{id:"jeans",n:"Weite Straight-Leg-Jeans",c:"Hosen",s:["Streetwear","Clean"],p:[40,110],sc:95,col:"#4a6fa5",why:"Skinny ist vorbei: Locker geschnittene, gerade Beine sind die Basis fast jedes Outfits dieser Saison. Nicht übertrieben baggy, sondern gerade mit etwas Luft.",how:"Zu Boxy-Tee, Lederjacke oder Workwear-Jacke. Unten leicht auf dem Schuh aufliegen lassen.",ex:"Levi's 568 Loose Straight, Carhartt WIP Landon, Weekday Galaxy",adj:0,ft:"Bundweite normal nehmen, für mehr Stoff am Schuh eine Länge länger.",sh:["zalando","aboutyou","hm","zara","vinted"],q:"loose straight jeans herren"},
+{id:"leder",n:"Leder-Blouson (washed)",c:"Jacken",s:["Clean","Streetwear"],p:[80,400],sc:93,col:"#5b3a29",why:"Gewaschenes Leder über weiter Denim ist einer der Kern-Looks des Winters. Braun und Schoko sind die Farben der Saison.",how:"Kurz geschnitten über Hoodie oder Strick, dazu weite Jeans und Samba oder Loafer.",ex:"Zara Lederoptik-Blouson, AllSaints, Schott, Vintage auf Vinted",adj:0,ft:"Blousons sind kurz. Mit breiten Schultern oder Hoodie drunter eine Größe größer.",sh:["zara","zalando","breuninger","vinted"],q:"leder blouson braun herren"},
+{id:"detroit",n:"Workwear-Jacke (Detroit-Style)",c:"Jacken",s:["Workwear","Streetwear"],p:[90,220],sc:90,col:"#9a6a35",why:"Die Workwear-Jacke ist überall zu sehen. Robust, kurz, mit Cord-Kragen: passt zu fast allem.",how:"Über Hoodie oder Flanellhemd, dazu Cargo oder weite Jeans und Beanie.",ex:"Carhartt WIP Detroit Jacket, Dickies Eisenhower, Levi's Trucker",adj:1,ft:"Carhartt WIP fällt eher klein: eine Größe größer, wenn du einen Hoodie drunter trägst.",sh:["zalando","aboutyou","snipes","vinted"],q:"carhartt wip detroit jacket"},
+{id:"puffer",n:"Retro-Pufferjacke",c:"Jacken",s:["Streetwear"],p:[120,330],sc:88,col:"#1f1d1f",why:"Der Klassiker für richtige Kälte, kurz und voluminös. Bleibt jedes Jahr im Winter oben.",how:"Mit weiter Hose und chunky Sneakern für die Proportion.",ex:"The North Face 1996 Retro Nuptse, Nike Sportswear, Pull&Bear",adj:0,ft:"Nuptse ist schon boxy und kurz geschnitten: normale Größe.",sh:["zalando","snipes","footlocker","vinted"],q:"north face nuptse 1996"},
+{id:"overshirt",n:"Karo-Overshirt aus Flanell",c:"Oberteile",s:["Workwear","Retro"],p:[30,90],sc:85,up:1,col:"#8b2c2c",why:"Karomuster ist einer der großen Trends der Saison. Das Overshirt ersetzt eine leichte Jacke.",how:"Offen über weißem Tee oder Hoodie, mit Jeans oder Cord.",ex:"Carhartt WIP, Levi's Jackson Worker, H&M Relaxed Fit",adj:0,ft:"Normal. Zum Drüberziehen eine Größe größer.",sh:["hm","zalando","aboutyou","vinted"],q:"flanell overshirt kariert herren"},
+{id:"shearling",n:"Teddy- & Kunstpelz-Jacke",c:"Jacken",s:["Clean","Retro"],p:[60,250],sc:80,up:1,col:"#c9b79c",why:"Kunstpelz und Teddy sind in den Städten angekommen. Kuschelige, dicke Materialien sind das Thema des Winters.",how:"Zu dunkler Jeans und schlichtem Strick, damit die Jacke die Hauptrolle spielt.",ex:"Zara Teddy-Jacke, Levi's Sherpa Trucker, Pull&Bear",adj:0,ft:"Fällt meist normal. Wegen des dicken Futters lieber anprobieren.",sh:["zara","hm","zalando","vinted"],q:"teddy jacke herren"},
+{id:"mantel",n:"Oversized Wollmantel",c:"Jacken",s:["Clean","Old Money"],p:[90,300],sc:82,col:"#6b6158",why:"Große Silhouetten bleiben: Der lange Wollmantel macht jedes Outfit sofort erwachsener.",how:"Über Hoodie für den Stilbruch oder über Strick und Stoffhose.",ex:"Zara Wollmischmantel, COS, Selected Homme",adj:0,ft:"Mit Hoodie drunter eine Größe größer.",sh:["zara","zalando","breuninger","vinted"],q:"wollmantel oversized herren"},
+{id:"track",n:"Retro-Trainingsjacke",c:"Jacken",s:["Retro","Streetwear"],p:[60,110],sc:89,up:1,col:"#0e3b8c",why:"Retro-Sportswear aus Nylon und Jersey ist ein Leitthema der Saison. Streifen und 70er-Farben sind zurück.",how:"Zu weiter Jeans oder Stoffhose und Low-Profile-Sneakern.",ex:"adidas Originals Firebird / Beckenbauer, Puma T7",adj:0,ft:"adidas fällt normal bis leicht eng: für lockeren Look eine Größe größer.",sh:["snipes","footlocker","zalando","vinted"],q:"adidas firebird track jacket"},
+{id:"halfzip",n:"Half-Zip-Strickpullover",c:"Strick",s:["Clean","Old Money"],p:[35,150],sc:87,col:"#e2d6c2",why:"Dicker Strick in Ecru, Taupe und Braun ist der Basic-Pullover des Winters.",how:"Über Hemd oder Tee, dazu Stoffhose oder Jeans und Loafer.",ex:"Ralph Lauren, Zara, H&M, Tommy Hilfiger",adj:0,ft:"Normal. Strick zieht sich etwas, also nicht zu eng kaufen.",sh:["zalando","zara","hm","breuninger","vinted"],q:"half zip strickpullover herren"},
+{id:"cardigan",n:"Grobstrick-Cardigan",c:"Strick",s:["Clean","Retro"],p:[40,160],sc:78,up:1,col:"#7b4a2f",why:"Strick wird zum Statement: grob, strukturiert, mit großen Knöpfen.",how:"Offen über Tee, mit weiter Hose.",ex:"Zara, COS, Weekday",adj:0,ft:"Normal, für den lässigen Look eine Größe größer.",sh:["zara","zalando","aboutyou","vinted"],q:"grobstrick cardigan herren"},
+{id:"hoodie",n:"Heavyweight Oversized Hoodie",c:"Oberteile",s:["Streetwear","Gym"],p:[30,130],sc:85,col:"#3c3c3c",why:"Schwerer Stoff, Drop-Shoulder, kurzes Bündchen: der Standard-Hoodie im Streetwear- und Gym-Bereich.",how:"Unter Puffer, Leder- oder Workwear-Jacke, oder solo mit Jogger.",ex:"Represent Owners Club, Fear of God Essentials, Carhartt WIP",adj:-1,ft:"Ist schon oversized geschnitten: normale Größe oder eine kleiner.",sh:["zalando","snipes","aboutyou","vinted"],q:"heavyweight oversized hoodie"},
+{id:"tee",n:"Boxy Heavyweight T-Shirt",c:"Oberteile",s:["Streetwear","Gym"],p:[15,60],sc:83,col:"#ededed",why:"Kurz, breit, dicker Stoff: Die Boxy-Silhouette passt zu den weiten Hosen der Saison.",how:"Zu weiter Jeans oder Cargo, im Gym zu Shorts.",ex:"Carhartt WIP Chase, Uniqlo U Crew Neck, Represent Blank",adj:0,ft:"Normal. Boxy Shirts sind schon breit geschnitten.",sh:["zalando","hm","aboutyou","vinted"],q:"boxy heavyweight t-shirt"},
+{id:"trikot",n:"Retro-Fußballtrikot",c:"Oberteile",s:["Streetwear","Retro"],p:[25,120],sc:81,col:"#b3122e",why:"Blokecore bleibt: Vintage-Trikots als Streetwear, gern über Longsleeve.",how:"Über weißem Longsleeve, mit weiter Jeans und Samba.",ex:"Vintage-Trikots auf Vinted, adidas Originals Retro-Trikots",adj:1,ft:"Trikots sind eng geschnitten: für den lockeren Look eine Größe größer.",sh:["vinted","snipes","zalando"],q:"retro fussball trikot"},
+{id:"cord",n:"Braune Cordhose",c:"Hosen",s:["Clean","Old Money","Retro"],p:[35,120],sc:79,up:1,col:"#6b4226",why:"Schoko und Braun sind die Farben des Winters, Cord ist das passende Material dazu.",how:"Zu Strick, Overshirt oder Lederjacke, dazu Loafer.",ex:"Levi's, Carhartt WIP Single Knee, Zara",adj:0,ft:"Normale Bundweite.",sh:["zara","zalando","hm","vinted"],q:"cordhose braun herren"},
+{id:"cargo",n:"Weite Cargohose",c:"Hosen",s:["Streetwear","Workwear"],p:[30,100],sc:76,col:"#59604a",why:"Funktionale Workwear-Details passen weiter zur Streetwear, jetzt aber gerader und weniger übertrieben.",how:"Zu Hoodie und chunky Sneakern oder zur Workwear-Jacke.",ex:"Carhartt WIP Regular Cargo, Pull&Bear, H&M",adj:0,ft:"Normale Bundweite.",sh:["hm","zalando","aboutyou","snipes","vinted"],q:"weite cargohose herren"},
+{id:"wide",n:"Weite Stoffhose mit Bundfalte",c:"Hosen",s:["Clean","Old Money"],p:[40,180],sc:84,up:1,col:"#44403c",why:"Gen Z wechselt von reiner Streetwear zu mehr Schneiderstil. Die weite Bundfaltenhose verbindet beides.",how:"Mit Hoodie und Sneakern als Stilbruch oder mit Strick und Loafern.",ex:"Zara Wide-Leg-Hose, COS, Mango",adj:0,ft:"Normale Bundweite, die Länge sollte auf dem Schuh aufliegen.",sh:["zara","zalando","breuninger","vinted"],q:"weite bundfaltenhose herren"},
+{id:"samba",n:"Low-Profile-Sneaker (Samba / SL72)",c:"Schuhe",s:["Clean","Streetwear","Retro"],p:[90,120],sc:90,col:"#f4f1ea",acc2:"#141214",why:"Flache, schmale Sneaker passen zum cleanen Look und funktionieren auch zu Stoffhosen.",how:"Zu weiter Jeans, Stoffhose oder Trainingsjacke.",ex:"adidas Samba OG, adidas SL72, adidas Gazelle",adj:-0.5,ft:"Samba fällt etwas groß: eher eine halbe Nummer kleiner.",sh:["snipes","footlocker","zalando","vinted"],q:"adidas samba og"},
+{id:"speedcat",n:"Puma Speedcat",c:"Schuhe",s:["Retro","Streetwear"],p:[90,110],sc:86,up:1,col:"#c8102e",why:"Motorsport-Sneaker mit superflacher Sohle sind die Nachfolger der Samba-Welle.",how:"Zu weiter Jeans oder Cargo, gern Ton in Ton mit Rot.",ex:"Puma Speedcat OG, Onitsuka Tiger Mexico 66, adidas Taekwondo",adj:0.5,ft:"Schmal geschnitten: bei breitem Fuß eine halbe Nummer größer.",sh:["snipes","footlocker","zalando","vinted"],q:"puma speedcat og"},
+{id:"mexico",n:"Onitsuka Tiger Mexico 66",c:"Schuhe",s:["Retro","Clean"],p:[100,130],sc:85,col:"#f3d23a",why:"Der Retro-Klassiker ist weiter sehr gefragt, vor allem in Gelb-Schwarz.",how:"Zu schwarzer Hose und schlichtem Oberteil, damit der Schuh auffällt.",ex:"Onitsuka Tiger Mexico 66, Mexico 66 SD",adj:0.5,ft:"Fällt klein und schmal aus: eine halbe Nummer größer.",sh:["zalando","snipes","breuninger","vinted"],q:"onitsuka tiger mexico 66"},
+{id:"nb",n:"Chunky Runner (9060 / 1906)",c:"Schuhe",s:["Streetwear","Gym"],p:[140,180],sc:84,col:"#a3a8ad",why:"Technische Sneaker im 2000er-Stil bleiben gefragt, vor allem in Grau und Silber.",how:"Zu Cargo, Jogger oder weiter Jeans.",ex:"New Balance 9060, New Balance 1906R, ASICS Gel-1130",adj:0,ft:"Normal, eher bequem.",sh:["snipes","footlocker","zalando","vinted"],q:"new balance 9060"},
+{id:"loafer",n:"Penny-Loafer aus Leder",c:"Schuhe",s:["Clean","Old Money"],p:[60,250],sc:80,up:1,col:"#2b1a12",why:"Klassische Lederschuhe sind wieder da, auch zu Streetwear-Looks.",how:"Mit weißen Socken zu weiter Jeans oder zur Stoffhose.",ex:"G.H. Bass Weejuns, Zara, Sebago",adj:0,ft:"Leder weitet sich: eher eng kaufen.",sh:["zalando","zara","breuninger","vinted"],q:"penny loafer herren"},
+{id:"beanie",n:"Beanie / Fischermütze",c:"Accessoires",s:["Streetwear","Workwear","Gym"],p:[10,50],sc:82,col:"#b5651d",why:"Die kurze Fischermütze, die über dem Ohr sitzt, ist das Winter-Accessoire schlechthin.",how:"Kurz umgeschlagen zur Workwear- oder Pufferjacke.",ex:"Carhartt WIP Watch Hat, Dickies, H&M",adj:0,ft:"Einheitsgröße.",sh:["snipes","zalando","hm","vinted"],q:"carhartt watch hat beanie"},
+{id:"bag",n:"Crossbody-Tasche aus Leder",c:"Accessoires",s:["Clean","Streetwear"],p:[25,150],sc:74,col:"#3a2a20",why:"Accessoires prägen jetzt den ganzen Look. Kleine Ledertaschen lösen die Nylon-Bauchtasche ab.",how:"Quer über Mantel oder Lederjacke.",ex:"Zara, COS, Vintage-Ledertaschen",adj:0,ft:"Einheitsgröße.",sh:["zara","zalando","vinted"],q:"crossbody tasche leder herren"},
+{id:"pump",n:"Oversized Pump Cover",c:"Gym",s:["Gym","Streetwear"],p:[25,65],sc:88,col:"#2b2b2b",why:"Weite, abgeschnittene Shirts sind im Gym Standard und laufen auf TikTok sehr gut.",how:"Im Training über Tank Top, danach mit Jogger.",ex:"YoungLA, Gymshark, Represent 247",adj:0,ft:"Schon oversized geschnitten: normale Größe.",sh:["zalando","aboutyou","vinted","google"],q:"pump cover oversized gym"},
+{id:"comp",n:"Muscle-Fit-Longsleeve",c:"Gym",s:["Gym"],p:[25,55],sc:80,col:"#36454f",why:"Eng anliegende Longsleeves zeigen den Fortschritt und sind im Gym-Content sehr verbreitet.",how:"Mit weiten Gym-Shorts oder Jogger, für den Kontrast.",ex:"Gymshark, Under Armour, Nike Pro",adj:0,ft:"Sitzt eng. Für etwas mehr Bequemlichkeit eine Größe größer.",sh:["zalando","footlocker","snipes","google"],q:"muscle fit longsleeve gym"},
+{id:"jogger",n:"Weite Gym-Jogger",c:"Gym",s:["Gym","Streetwear"],p:[30,75],sc:78,col:"#4b4f58",why:"Statt enger Leggings oder Tapered-Jogger: weite, gerade Trainingshosen.",how:"Zum Pump Cover oder Hoodie, mit Runnern.",ex:"Gymshark, Represent 247, Nike Club Fleece Wide",adj:0,ft:"Normale Größe.",sh:["zalando","snipes","footlocker","vinted"],q:"weite jogginghose gym"}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let favs=new Set(ld("tr_fav",[])),prof=ld("tr_prof",{}),cat="Alle",onlyFav=false,aiItems=[];
+const ok=c=>/^#[0-9a-f]{6}$/i.test(c||"")?c:"#777777";
+function shape(c,col,a2){col=ok(col);const g=`<ellipse cx="60" cy="94" rx="36" ry="4" fill="#000" opacity=".12"/>`,st=`stroke="rgba(0,0,0,.28)" stroke-width="1.5" stroke-linejoin="round"`;let p;
+ if(c==="Hosen")p=`<path d="M38 8 L82 8 L87 88 L66 88 L60 36 L54 88 L33 88 Z"/><path d="M38 16 L82 16" stroke="rgba(0,0,0,.25)" fill="none"/>`;
+ else if(c==="Schuhe")p=`<path d="M12 60 Q14 40 34 41 L52 43 Q72 54 98 58 Q110 60 110 70 L110 76 L12 76 Z"/><rect x="12" y="76" width="98" height="8" rx="3" fill="${a2?"#e9e4dc":"#f2efe9"}"/>${a2?`<path d="M44 50 L54 70 M52 48 L62 68 M60 50 L70 68" stroke="${a2}" stroke-width="3"/>`:""}`;
+ else if(c==="Accessoires")p=`<path d="M28 70 Q28 22 60 22 Q92 22 92 70 Z"/><rect x="24" y="62" width="72" height="18" rx="5"/>`;
+ else if(c==="Gym")p=`<path d="M44 10 L52 10 Q60 28 68 10 L76 10 Q78 30 90 36 L87 90 L33 90 L30 36 Q42 30 44 10 Z"/>`;
+ else if(c==="Oberteile")p=`<path d="M42 14 L52 10 Q60 20 68 10 L78 14 L98 30 L89 43 L80 36 L80 90 L40 90 L40 36 L31 43 L22 30 Z"/>`;
+ else p=`<path d="M40 16 L52 10 Q60 20 68 10 L80 16 L102 42 L92 52 L84 44 L84 90 L36 90 L36 44 L28 52 L18 42 Z"/><path d="M60 20 L60 90" stroke="rgba(0,0,0,.3)" fill="none"/>${c==="Strick"?`<path d="M36 84 L84 84 M36 80 L84 80" stroke="rgba(0,0,0,.18)" fill="none"/>`:""}`;
+ return `<svg viewBox="0 0 120 100" aria-hidden="true">${g}<g fill="${col}" ${st}>${p}</g><g fill="url(#gl)">${p.replace(/fill="[^"]*"/g,"").replace(/stroke="[^"]*"/g,"")}</g></svg>`}
+const tint=col=>`color-mix(in srgb, ${ok(col)} 16%, var(--card))`;
+function size(it){
+ const h=+prof.h,w=+prof.w,s=+prof.s,f=+prof.f||0;
+ if(it.c==="Accessoires")return{v:"One Size",t:it.ft};
+ if(it.c==="Schuhe"){if(!s)return null;const v=Math.round((s+(it.adj||0))*2)/2;return{v:"EU "+String(v).replace(".",","),t:it.ft}}
+ if(!h||!w)return null;
+ if(it.c==="Hosen"){let W=Math.round(w*0.33+8)+(f>0&&it.id!=="jeans"?1:0),L=Math.round(32+(h-180)/5);W=Math.min(40,Math.max(27,W));L=Math.min(36,Math.max(28,L));return{v:`W${W} / L${L}`,t:it.ft}}
+ let i=w<58?0:w<67?1:w<77?2:w<88?3:w<100?4:5;if(h>=190)i=Math.max(i,2);
+ i=Math.min(5,Math.max(0,i+(it.adj||0)+f));return{v:SZ[i],t:it.ft}}
+function card(it,ai){const sz=size(it),fv=favs.has(it.id);
+ return `<article class="card" data-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(it.n)} öffnen">
+ <div class="pic" style="background:${tint(it.col)}">${shape(it.c,it.col,it.acc2)}
+ ${ai?`<span class="score">KI</span>`:`<span class="score">${it.sc}</span>`}${it.up?`<span class="rise">↑ steigt</span>`:""}
+ ${ai?"":`<button class="fav" data-fav="${esc(it.id)}" aria-pressed="${fv}" aria-label="Merken">${fv?"♥":"♡"}</button>`}</div>
+ <div class="cb"><h3>${esc(it.n)}</h3><span class="price">ca. ${+it.p[0]}–${+it.p[1]} €</span>
+ <div class="tags">${[it.c,...(it.s||[])].slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+ ${sz?`<span class="sz">Deine Größe: ${esc(sz.v)}</span>`:""}</div></article>`}
+function render(){
+ const q=$("q").value.trim().toLowerCase(),bud=+$("bud").value,stil=$("stil").value,so=$("sort").value;
+ const words=q.split(/\s+/).filter(x=>x.length>2&&!/^(unter|und|für|eine|einen|mit|von|bis)$/.test(x));
+ const num=(q.match(/(\d{2,4})\s*(€|euro)?/)||[])[1];
+ let L=D.filter(it=>(cat==="Alle"||it.c===cat)&&(!stil||it.s.includes(stil))&&it.p[0]<=bud&&(!onlyFav||favs.has(it.id))&&(!num||it.p[0]<=+num)
+  &&(!words.filter(x=>!/^\d/.test(x)).length||words.filter(x=>!/^\d/.test(x)).some(x=>(it.n+" "+it.ex+" "+it.c+" "+it.s.join(" ")+" "+it.why).toLowerCase().includes(x))));
+ const f={score:(a,b)=>b.sc-a.sc,up:(a,b)=>(b.up||0)-(a.up||0)||b.sc-a.sc,pa:(a,b)=>a.p[0]-b.p[0],pd:(a,b)=>b.p[1]-a.p[1],name:(a,b)=>a.n.localeCompare(b.n,"de")}[so];
+ L.sort(f);$("grid").innerHTML=L.map(it=>card(it)).join("");$("empty").hidden=L.length>0;
+ $("res").textContent=`${L.length} von ${D.length} Trend-Teilen${cat!=="Alle"?" · "+cat:""}${onlyFav?" · nur Merkliste":""}`;
+ $("cats").innerHTML=CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join("")}
+function open(it,ai){const sz=size(it),fv=favs.has(it.id);
+ $("sheet").innerHTML=`<button class="x" id="xb" aria-label="Schließen">×</button>
+ <div class="dhead"><div class="dpic" style="background:${tint(it.col)}">${shape(it.c,it.col,it.acc2)}</div>
+ <div><h2 id="dt">${esc(it.n)}</h2><div class="tags">${[it.c,...(it.s||[])].map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+ ${ai?`<p style="margin:10px 0 0;color:var(--mut);font-size:14px">KI-Vorschlag: Preise und Verfügbarkeit im Shop prüfen.</p>`:`<div style="margin-top:12px;font-size:14px;color:var(--mut)">Trend-Score <b style="color:var(--ink)">${it.sc}/100</b>${it.up?" · steigt gerade":""}</div><div class="meter"><i style="width:${it.sc}%"></i></div>`}
+ <p class="price" style="margin-top:8px;font-size:20px">ca. ${+it.p[0]}–${+it.p[1]} €</p>
+ ${ai?"":`<button class="tog" id="dfav" aria-pressed="${fv}">${fv?"♥ Gemerkt":"♡ Merken"}</button>`}</div></div>
+ <div class="sec"><h3>Warum es gerade Trend ist</h3><p>${esc(it.why)}</p></div>
+ ${it.how?`<div class="sec"><h3>So kombinierst du's</h3><p>${esc(it.how)}</p></div>`:""}
+ ${it.ex?`<div class="sec"><h3>Beispiel-Modelle</h3><p>${esc(it.ex)}</p></div>`:""}
+ <div class="sec"><h3>Welche Größe?</h3><div class="sizebox">${sz?`<b>${esc(sz.v)}</b><span>${esc(sz.t)}</span>`:`<span>${esc(it.ft||"")} Trag im <u>Größenprofil</u> deine Maße ein, dann rechnet die App deine Größe aus.</span>`}</div>
+ ${sz&&it.c!=="Accessoires"?`<p style="font-size:13px;color:var(--mut);margin-top:6px">Richtwert aus Körpergröße, Gewicht und Passform-Wunsch. Immer die Größentabelle des Shops checken.</p>`:""}</div>
+ <div class="sec"><h3>Wo du es kaufen kannst</h3><div class="shops">${(it.sh||[]).filter(k=>SH[k]).map(k=>{const s=SH[k],u=s.u+encodeURIComponent(it.q||it.n);
+  return `<div class="shop"><strong>${s.n}</strong><small>${s.t}</small><a href="${u}" target="_blank" rel="noopener">Im Shop suchen →</a>${s.st?`<a href="https://www.google.com/maps/search/${encodeURIComponent(s.n+" in der Nähe")}" target="_blank" rel="noopener">Laden in der Nähe →</a>`:""}</div>`}).join("")}
+  <div class="shop"><strong>${SH.google.n}</strong><small>${SH.google.t}</small><a href="${SH.google.u+encodeURIComponent(it.q||it.n)}" target="_blank" rel="noopener">Preise vergleichen →</a></div></div></div>`;
+ $("ov").classList.add("open");$("xb").focus();
+ $("xb").onclick=close;const df=$("dfav");if(df)df.onclick=()=>{toggleFav(it.id);open(it)}}
+function close(){$("ov").classList.remove("open")}
+function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);sv("tr_fav",[...favs]);render()}
+const find=id=>D.find(x=>x.id===id)||aiItems.find(x=>x.id===id);
+document.addEventListener("click",e=>{const fb=e.target.closest("[data-fav]");if(fb){e.stopPropagation();toggleFav(fb.dataset.fav);return}
+ const ch=e.target.closest("[data-cat]");if(ch){cat=ch.dataset.cat;render();return}
+ const cd=e.target.closest(".card");if(cd){const it=find(cd.dataset.id);if(it)open(it,it.ai)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close();const cd=e.target.closest&&e.target.closest(".card");if(cd&&(e.key==="Enter"||e.key===" ")&&!e.target.closest(".fav")){e.preventDefault();const it=find(cd.dataset.id);if(it)open(it,it.ai)}});
+$("ov").addEventListener("click",e=>{if(e.target.id==="ov")close()});
+["q","stil","sort"].forEach(id=>$(id).addEventListener("input",render));
+$("bud").addEventListener("input",()=>{$("budo").textContent=$("bud").value+" €";render()});
+$("favt").onclick=()=>{onlyFav=!onlyFav;$("favt").setAttribute("aria-pressed",onlyFav);render()};
+$("proft").onclick=()=>{const o=$("prof").classList.toggle("open");$("proft").setAttribute("aria-expanded",o);$("proft").setAttribute("aria-pressed",o)};
+[["ph","h"],["pw","w"],["ps","s"],["pf","f"]].forEach(([i,k])=>{if(prof[k]!=null)$(i).value=prof[k];$(i).addEventListener("input",()=>{prof[k]=$(i).value;sv("tr_prof",prof);render()})});
+$("sform").addEventListener("submit",e=>e.preventDefault());
+$("clr").onclick=()=>{$("q").value="";$("stil").value="";$("sort").value="score";$("bud").value=400;$("budo").textContent="400 €";cat="Alle";onlyFav=false;$("favt").setAttribute("aria-pressed",false);aiItems=[];$("aigrid").style.display="none";$("airesp").style.display="none";render()};
+render();
+(async()=>{let sample=null;try{sample=await window.claude?.use?.("sample")}catch(e){}
+ if(!sample)return;const b=$("ai");b.style.display="inline-block";$("hint").textContent="Tippen filtert sofort. „KI-Trendsuche“ sucht passende Trend-Teile auch außerhalb der Liste.";
+ let busy=false;
+ b.onclick=async()=>{const q=$("q").value.trim();if(!q){$("q").focus();return}if(busy)return;busy=true;b.textContent="Suche läuft…";
+  const r=$("airesp");r.style.display="block";r.textContent="Claude schaut, was zu deinem Wunsch passt…";
+  const cat=D.map(d=>`${d.id}: ${d.n} (${d.c}, ca. ${d.p[0]}-${d.p[1]} €)`).join("\n");
+  const pr=`Du bist Mode-Trendberater für einen jungen Mann in Berlin (Dezember 2026, Herbst/Winter-Saison). Wunsch des Nutzers: "${q}".
+Größenprofil: Größe ${prof.h||"?"} cm, Gewicht ${prof.w||"?"} kg, Schuh EU ${prof.s||"?"}, Passform ${({"1":"oversized","-1":"eng"})[prof.f]||"regular"}.
+Vorhandener Trend-Katalog (id: Name):
+${cat}
+Aufgabe: Wähle die passendsten Katalog-ids (max. 6) und schlage zusätzlich 2-4 weitere aktuell trendige Teile vor, die NICHT im Katalog sind und zum Wunsch passen. Nur echte, aktuell erhältliche Produkttypen/Modelle. Shops nur aus: zalando, aboutyou, hm, zara, snipes, footlocker, breuninger, vinted.
+Antworte NUR als JSON: {"antwort":"1-2 Sätze auf Deutsch","ids":["..."],"neu":[{"name":"...","kategorie":"Jacken|Hosen|Oberteile|Strick|Schuhe|Accessoires|Gym","preis_min":0,"preis_max":0,"warum":"1-2 Sätze","kombi":"1 Satz","modelle":"Beispiel-Modelle","groesse":"Größentipp zur Passform","farbe":"#hex passende Farbe","suche":"Suchbegriff für Shops","shops":["..."]}]}`;
+  try{const v=await sample.json(pr,{modelTier:"default"});
+   r.innerHTML="";const bb=document.createElement("b");bb.textContent="Trendradar: ";r.append(bb,document.createTextNode(String(v.antwort||"")));
+   const ids=Array.isArray(v.ids)?v.ids.filter(i=>D.some(d=>d.id===i)):[];
+   aiItems=(Array.isArray(v.neu)?v.neu:[]).slice(0,4).map((n,i)=>({id:"ai"+i,ai:1,n:String(n.name||"Vorschlag"),c:CATS.includes(n.kategorie)&&n.kategorie!=="Alle"?n.kategorie:"Oberteile",s:[],p:[Math.max(0,+n.preis_min||0),Math.max(0,+n.preis_max||0)],col:n.farbe,why:String(n.warum||""),how:String(n.kombi||""),ex:String(n.modelle||""),ft:String(n.groesse||""),adj:0,q:String(n.suche||n.name||""),sh:(Array.isArray(n.shops)?n.shops:[]).filter(k=>SH[k]&&k!=="google")}));
+   $("aicards").innerHTML=ids.map(i=>card(D.find(d=>d.id===i))).join("")+aiItems.map(it=>card(it,1)).join("");
+   $("aigrid").style.display=(ids.length||aiItems.length)?"block":"none";
+  }catch(e){r.textContent=e&&e.code==="rate_limited"?"Gerade zu viele Anfragen. Versuch es gleich nochmal.":e&&e.code==="not_granted"?"Die KI-Suche wurde nicht freigegeben. Die normale Suche funktioniert weiter.":"Das hat nicht geklappt. Versuch es nochmal.";if(e&&e.code==="not_granted")b.style.display="none"}
+  busy=false;b.textContent="KI-Trendsuche"}})();
+}
+</script>
+</body>
+</html>
