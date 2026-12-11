@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clip-Maschine iPad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: schnelles Creator-Werkzeug, direkt, laut
+   IDEA: ein Handy-Bildschirm, auf dem der Clip live entsteht
+   PICTURE: 9:16-Vorschau im Handyrahmen, mit Untertiteln und Hook
+   COLOUR and TYPE: Schwarz, TikTok-Cyan und -Pink, Gelb fürs aktive Wort; Montserrat Black
+   LAYOUT: Vorschau links, Einstellungen rechts; unter 820px gestapelt */
+:root{color-scheme:dark;--bg:#0b0b10;--card:#15151d;--line:#272734;--ink:#f4f4f8;--mute:#9b9bb0;--cy:#25f4ee;--pk:#fe2c55;--ye:#ffe500}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:22px max(4vw,16px) 4px;max-width:1240px;margin:0 auto}
+.logo{width:44px;height:44px;border-radius:12px;background:#000;display:grid;place-items:center;box-shadow:-3px -2px 0 var(--cy),3px 2px 0 var(--pk);flex:none}
+h1{font:900 clamp(26px,4vw,36px)/1.05 Montserrat,sans-serif;margin:0;letter-spacing:-.02em}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;padding:14px max(4vw,16px) 48px;max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.stick{position:sticky;top:12px}
+@media(max-width:820px){.stick{position:static}}
+.phone{position:relative;margin:0 auto;width:min(100%,330px);aspect-ratio:9/16;border-radius:30px;border:7px solid #20202b;background:#000;overflow:hidden}
+.phone canvas,.phone video.out{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--mute);cursor:pointer}
+.pick b{color:var(--ink);font-size:18px}
+.pick .plus{width:64px;height:64px;border-radius:50%;background:var(--pk);display:grid;place-items:center;color:#fff;font-size:36px;line-height:1}
+.ctrl{display:flex;gap:8px;margin-top:14px}
+.btn{min-height:48px;border-radius:14px;border:1px solid var(--line);background:#0e0e14;color:var(--ink);font:700 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;padding:0 16px;cursor:pointer;flex:1}
+.btn:disabled{opacity:.45}
+.go{width:100%;min-height:60px;margin-top:6px;border:0;border-radius:16px;background:var(--pk);color:#fff;font:800 19px/1 -apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;box-shadow:0 10px 30px -12px var(--pk)}
+.go.cy{background:var(--cy);color:#000;box-shadow:none}
+.go:disabled{opacity:.45}
+.bar{height:10px;border-radius:9px;background:#22222e;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--pk))}
+.msg{font-size:14px;color:var(--mute);text-align:center;margin:8px 0 0}
+.msg.err{color:#ff8fa3}
+</style>
+<header>
+  <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+  <div><h1>Clip-Maschine</h1><p>Video vom iPad rein – fertiger TikTok-Clip raus. Läuft komplett auf dem iPad.</p></div>
+</header>
+<main>
+<section class="stick">
+  <div class="card">
+    <div class="phone" id="phone">
+      <canvas id="cv" width="1080" height="1920" class="hide"></canvas>
+      <label class="pick" id="pick"><input id="file" type="file" accept="video/*" hidden><span class="plus">+</span><b>Video wählen</b>aus Fotos oder Dateien</label>
+    </div>
+    <div class="ctrl"><button class="btn" id="play" disabled>▶ Vorschau</button><label class="btn" style="display:grid;place-items:center">Anderes Video<input id="file2" type="file" accept="video/*" hidden></label></div>
+    <div id="exp" style="margin-top:14px">
+      <button class="go" id="go" disabled>Clip erstellen</button>
+      <div id="prog" class="hide"><div class="bar"><i id="pbar"></i></div></div>
+      <button class="go cy hide" id="save">⬇ MP4 speichern</button>
+      <p class="msg" id="msg">Das Erstellen dauert so lange wie der Clip. Bildschirm dabei anlassen.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.set h2{font:800 17px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.set h2 span{width:24px;height:24px;border-radius:50%;background:#fff;color:#000;font-size:13px;display:grid;place-items:center;flex:none}
+.set .card{margin-bottom:14px}
+.set p.h{margin:0 0 12px;color:var(--mute);font-size:14px}
+.lab{display:block;font-weight:700;font-size:14px;margin:14px 0 8px;color:#d6d6e2}
+.seg{display:flex;flex-wrap:wrap;gap:6px;background:#0e0e14;border-radius:14px;padding:5px}
+.seg button{flex:1 1 auto;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 15px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;padding:8px 12px;cursor:pointer}
+.seg button.on{background:#fff;color:#000}
+input[type=text],textarea,select{width:100%;border-radius:14px;border:1px solid var(--line);background:#0e0e14;color:var(--ink);font:16px/1.4 inherit;padding:12px 14px}
+input[type=text],select{min-height:50px}
+textarea{min-height:120px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--pk)}
+.rr{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.2em;align-items:center;gap:10px;font-size:14px}
+.rr output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="set">
+  <div class="card">
+    <h2><span>1</span>Ausschnitt</h2>
+    <p class="h">Welcher Teil soll in den Clip?</p>
+    <div class="rr"><span>Von</span><input id="from" type="range" min="0" max="1" step="0.1" value="0"><output id="fromO">0:00</output></div>
+    <div class="rr"><span>Bis</span><input id="to" type="range" min="0" max="1" step="0.1" value="1"><output id="toO">0:00</output></div>
+    <div class="row" style="margin-top:8px">
+      <select id="len" aria-label="Länge"><option value="15">15 Sekunden</option><option value="30" selected>30 Sekunden</option><option value="45">45 Sekunden</option><option value="60">60 Sekunden</option></select>
+      <button class="btn" id="best">✨ Beste Stelle finden</button>
+    </div>
+    <p class="note" id="lenO">Clip-Länge: –</p>
+  </div>
+
+  <div class="card">
+    <h2><span>2</span>Bildformat 9:16</h2>
+    <div class="seg" data-k="frame" style="margin-top:10px"><button class="on" data-v="blur">Unscharfer Hintergrund</button><button data-v="fill">Vollbild</button></div>
+    <div id="fillOpts" class="hide">
+      <span class="lab">Bildausschnitt (links ↔ rechts)</span><input id="pan" type="range" min="0" max="1" step="0.01" value="0.5">
+      <span class="lab">Zoom</span><input id="zoom" type="range" min="1" max="2" step="0.01" value="1">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>3</span>Untertitel</h2>
+    <p class="h">Füg ein, was im Clip gesagt wird. Wann welches Wort kommt, rechnet die App selbst aus der Tonspur aus.</p>
+    <textarea id="text" placeholder="z. B. Das ist echt krass! Schau mal, was hier passiert …"></textarea>
+    <p class="note">Tipp: Bei YouTube unter dem Video „Transkript anzeigen“, Stelle kopieren, hier einfügen.</p>
+    <span class="lab">Stil</span>
+    <div class="seg" data-k="style"><button class="on" data-v="fett">Fett + Gelb</button><button data-v="wort">Wort für Wort</button><button data-v="schlicht">Schlicht</button></div>
+    <span class="lab">Position</span>
+    <div class="seg" data-k="pos"><button class="on" data-v="unten">Unten</button><button data-v="mitte">Mitte</button></div>
+    <span class="lab">Timing verschieben</span>
+    <div class="rr"><span>früher</span><input id="shift" type="range" min="-1.5" max="1.5" step="0.1" value="0"><output id="shiftO">0,0 s</output></div>
+  </div>
+
+  <div class="card">
+    <h2><span>4</span>Text-Extras</h2>
+    <span class="lab">Hook oben</span><input id="hook" type="text" placeholder="z. B. Er hat das NICHT erwartet 😳">
+    <span class="lab">Wasserzeichen</span><input id="mark" type="text" placeholder="z. B. @deinname">
+  </div>
+</section>
+</main>
+<video id="vid" playsinline preload="auto" style="position:fixed;left:-9px;top:0;width:2px;height:2px;opacity:0"></video>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const W = 1080, H = 1920;
+const V = $('vid'), C = $('cv'), g = C.getContext('2d');
+const sm = document.createElement('canvas'); sm.width = 27; sm.height = 48; const sg = sm.getContext('2d');
+const st = {frame:'blur', style:'fett', pos:'unten', from:0, to:0, dur:0};
+let url = null, energy = null, eStep = 0.05, words = [], ctx = null, recDest = null, blob = null, mime = '', busy = false, fileName = 'clip';
+let downloads = null;
+window.claude?.use?.('downloads').then(d => { downloads = d; }).catch(() => {});
+
+const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const setMsg = (t, err) => { $('msg').textContent = t; $('msg').classList.toggle('err', !!err); };
+
+// --- Auswahl-Knöpfe
+document.querySelectorAll('.seg').forEach(seg => {
+  const k = seg.dataset.k;
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    st[k] = b.dataset.v;
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $('fillOpts').classList.toggle('hide', st.frame !== 'fill');
+    draw();
+  });
+});
+try { $('mark').value = localStorage.getItem('cmi_mark') || ''; } catch (e) {}
+['hook', 'mark', 'pan', 'zoom'].forEach(id => $(id).addEventListener('input', () => { try { localStorage.setItem('cmi_mark', $('mark').value); } catch (e) {} draw(); }));
+$('text').addEventListener('input', () => { timeWords(); draw(); });
+$('shift').addEventListener('input', () => { $('shiftO').textContent = (+$('shift').value).toFixed(1).replace('.', ',') + ' s'; timeWords(); draw(); });
+
+// --- Video laden
+function onFile(f) {
+  if (!f) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(f); fileName = f.name.replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '').trim() || 'clip';
+  energy = null; blob = null; $('save').classList.add('hide');
+  V.src = url; V.load();
+  setMsg('Video wird geladen …');
+  analyse(f);
+}
+$('file').addEventListener('change', e => onFile(e.target.files[0]));
+$('file2').addEventListener('change', e => onFile(e.target.files[0]));
+V.addEventListener('loadedmetadata', () => {
+  st.dur = V.duration || 0;
+  for (const id of ['from', 'to']) { $(id).max = st.dur; }
+  st.from = 0; st.to = Math.min(st.dur, 30);
+  $('from').value = st.from; $('to').value = st.to; showRange();
+  $('pick').classList.add('hide'); C.classList.remove('hide');
+  $('play').disabled = $('go').disabled = false;
+  V.currentTime = 0.01;
+  setMsg('Das Erstellen dauert so lange wie der Clip. Bildschirm dabei anlassen.');
+});
+V.addEventListener('seeked', draw);
+V.addEventListener('error', () => setMsg('Dieses Video kann das iPad hier nicht öffnen. Versuch ein anderes (MP4/MOV).', true));
+
+function showRange() {
+  $('fromO').textContent = fmt(st.from); $('toO').textContent = fmt(st.to);
+  $('lenO').textContent = 'Clip-Länge: ' + Math.round(st.to - st.from) + ' Sekunden';
+  timeWords();
+}
+$('from').addEventListener('input', () => { st.from = Math.min(+$('from').value, st.to - 1); $('from').value = st.from; showRange(); V.currentTime = st.from; });
+$('to').addEventListener('input', () => { st.to = Math.max(+$('to').value, st.from + 1); $('to').value = st.to; showRange(); V.currentTime = st.to; });
+
+// --- Tonspur analysieren (Lautstärke pro 50 ms)
+async function analyse(f) {
+  if (f.size > 400 * 1048576) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC();
+    const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    const d = buf.getChannelData(0), n = Math.floor(buf.sampleRate * eStep), out = new Float32Array(Math.floor(d.length / n));
+    for (let i = 0; i < out.length; i++) { let s = 0; for (let j = i * n; j < (i + 1) * n; j += 4) s += d[j] * d[j]; out[i] = Math.sqrt(s / (n / 4)); }
+    energy = out; ac.close?.();
+    timeWords(); draw();
+  } catch (e) { energy = null; }
+}
+$('best').addEventListener('click', () => {
+  if (!st.dur) return;
+  const L = Math.min(+$('len').value, st.dur);
+  if (!energy) { setMsg('Tonspur konnte nicht gelesen werden – nehme den Anfang.'); st.from = 0; st.to = L; }
+  else {
+    const win = Math.round(L / eStep); let sum = 0, best = 0, bi = 0;
+    for (let i = 0; i < energy.length; i++) { sum += energy[i]; if (i >= win) sum -= energy[i - win]; if (i >= win - 1 && sum > best) { best = sum; bi = i - win + 1; } }
+    st.from = bi * eStep; st.to = Math.min(st.dur, st.from + L);
+    setMsg('Lauteste, lebendigste Stelle gefunden: ab ' + fmt(st.from));
+  }
+  $('from').value = st.from; $('to').value = st.to; showRange(); V.currentTime = st.from;
+});
+
+// --- Wörter automatisch timen: auf die Sprech-Stellen der Tonspur verteilen
+function speechRegions(a, b) {
+  if (!energy) return [[a, b]];
+  const i0 = Math.floor(a / eStep), i1 = Math.min(energy.length, Math.ceil(b / eStep));
+  const seg = Array.from(energy.slice(i0, i1)).sort((x, y) => x - y);
+  if (!seg.length) return [[a, b]];
+  const lo = seg[Math.floor(seg.length * 0.15)], hi = seg[Math.floor(seg.length * 0.9)], thr = lo + (hi - lo) * 0.22;
+  const regs = []; let cs = null;
+  for (let i = i0; i < i1; i++) {
+    const on = energy[i] > thr, t = i * eStep;
+    if (on && cs === null) cs = t;
+    if (!on && cs !== null) { const last = regs[regs.length - 1]; if (last && cs - last[1] < 0.3) last[1] = t; else regs.push([cs, t]); cs = null; }
+  }
+  if (cs !== null) regs.push([cs, i1 * eStep]);
+  const r = regs.filter(x => x[1] - x[0] > 0.12);
+  return r.length ? r : [[a, b]];
+}
+function timeWords() {
+  const raw = $('text').value.replace(/[\r\n]+/g, ' ').split(/\s+/).filter(Boolean);
+  words = [];
+  if (!raw.length || !st.dur) return;
+  const regs = speechRegions(st.from, st.to), total = regs.reduce((s, r) => s + r[1] - r[0], 0);
+  const wt = raw.map(w => w.length + 2), sumW = wt.reduce((a, b) => a + b, 0), shift = +$('shift').value;
+  let acc = 0;
+  const at = x => { let rest = x; for (const r of regs) { const d = r[1] - r[0]; if (rest <= d) return r[0] + rest; rest -= d; } return regs[regs.length - 1][1]; };
+  raw.forEach((w, i) => { const s = at(acc / sumW * total); acc += wt[i]; const e = at(acc / sumW * total); words.push({w, s: s + shift, e: e + shift}); });
+}
+function chunkList() {
+  const max = st.style === 'wort' ? 1 : st.style === 'fett' ? 3 : 5, out = []; let cur = [];
+  words.forEach((w, i) => {
+    if (cur.length && (cur.length >= max || w.s - cur[cur.length - 1].e > 0.45)) { out.push(cur); cur = []; }
+    cur.push(Object.assign({i}, w));
+    if (max > 1 && /[.!?,]$/.test(w.w)) { out.push(cur); cur = []; }
+  });
+  if (cur.length) out.push(cur);
+  return out.map((c, k) => { const nx = out[k + 1]; let e = c[c.length - 1].e; if (nx && nx[0].s - e < 0.35) e = nx[0].s; return {k, s: c[0].s, e, ws: c}; });
+}
+
+// --- Zeichnen
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function wrap(text, maxW) {
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function drawCaption(t) {
+  if (!words.length) return;
+  const ch = chunkList().find(c => t >= c.s && t < c.e); if (!ch) return;
+  const up = st.style !== 'schlicht';
+  let size = st.style === 'wort' ? 128 : st.style === 'fett' ? 92 : 70;
+  const txt = ch.ws.map(w => up ? w.w.toUpperCase() : w.w);
+  g.font = `900 ${size}px Montserrat, "Avenir Next", sans-serif`;
+  let lines = wrap(txt.join(' '), 940);
+  while ((lines.length > 2 || lines.some(l => g.measureText(l).width > 960)) && size > 48) { size -= 6; g.font = `900 ${size}px Montserrat, "Avenir Next", sans-serif`; lines = wrap(txt.join(' '), 940); }
+  const y0 = (st.pos === 'unten' ? 1430 : 960) - (lines.length - 1) * size * 0.55;
+  const pop = Math.min(1, (t - ch.s) / 0.1), sc = 0.85 + 0.15 * pop;
+  g.save(); g.translate(W / 2, y0); g.scale(sc, sc);
+  g.lineJoin = 'round'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const active = ch.ws.findIndex(w => t >= w.s && t < w.e), hi = ch.k % 4 === 3 ? '#39ff66' : '#ffe500';
+  let wi = 0;
+  lines.forEach((ln, li) => {
+    const parts = ln.split(' '), lw = g.measureText(ln).width, sp = g.measureText(' ').width;
+    let x = -lw / 2; const y = li * size * 1.1;
+    parts.forEach(p => {
+      const isA = st.style === 'fett' && wi === (active < 0 ? -1 : active);
+      g.lineWidth = size * 0.2; g.strokeStyle = '#000'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; g.shadowOffsetY = 6;
+      g.strokeText(p, x, y); g.shadowColor = 'transparent';
+      g.fillStyle = isA ? hi : (st.style === 'wort' && ch.k % 3 === 2 ? '#ffe500' : '#fff');
+      g.fillText(p, x, y); x += g.measureText(p).width + sp; wi++;
+    });
+  });
+  g.restore();
+}
+function draw() {
+  if (!V.videoWidth) return;
+  const vw = V.videoWidth, vh = V.videoHeight;
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (st.frame === 'blur') {
+    const s0 = Math.max(27 / vw, 48 / vh);
+    sg.drawImage(V, (27 - vw * s0) / 2, (48 - vh * s0) / 2, vw * s0, vh * s0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(sm, -40, -40, W + 80, H + 80);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, W, H);
+    const s = Math.min(W / vw, H / vh), dw = vw * s, dh = vh * s;
+    g.drawImage(V, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    const s = Math.max(W / vw, H / vh) * +$('zoom').value, dw = vw * s, dh = vh * s;
+    g.drawImage(V, (W - dw) * +$('pan').value, (H - dh) / 2, dw, dh);
+  }
+  drawCaption(V.currentTime);
+  const hook = $('hook').value.trim();
+  if (hook) {
+    g.font = '800 70px Montserrat, "Avenir Next", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ls = wrap(hook, 860), bw = Math.max(...ls.map(l => g.measureText(l).width)) + 70, bh = ls.length * 84 + 44;
+    g.fillStyle = '#fff'; rr((W - bw) / 2, 240, bw, bh, 26); g.fill();
+    g.fillStyle = '#111'; ls.forEach((l, i) => g.fillText(l, W / 2, 240 + 22 + 42 + i * 84));
+  }
+  const mark = $('mark').value.trim();
+  if (mark) { g.font = '800 40px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(mark, W / 2, 1740); }
+}
+document.fonts?.load('900 80px Montserrat').then(draw).catch(() => {});
+
+let raf = 0;
+function loop() {
+  draw();
+  if (!busy && V.currentTime >= st.to) { V.currentTime = st.from; }
+  if (!V.paused) raf = requestAnimationFrame(loop);
+}
+V.addEventListener('play', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); $('play').textContent = '❚❚ Pause'; });
+V.addEventListener('pause', () => { $('play').textContent = '▶ Vorschau'; draw(); });
+
+function graph() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!ctx) {
+    ctx = new AC();
+    const src = ctx.createMediaElementSource(V);
+    recDest = ctx.createMediaStreamDestination();
+    src.connect(ctx.destination); src.connect(recDest);
+  }
+  ctx.resume?.();
+}
+$('play').addEventListener('click', () => {
+  if (busy) return;
+  try { graph(); } catch (e) {}
+  if (V.paused) { if (V.currentTime < st.from || V.currentTime >= st.to) V.currentTime = st.from; V.play().catch(() => {}); } else V.pause();
+});
+
+// --- Export: Canvas + Ton aufnehmen
+$('go').addEventListener('click', async () => {
+  if (busy || !st.dur) return;
+  if (typeof MediaRecorder === 'undefined' || !C.captureStream) { setMsg('Dein iPad kann hier keine Videos aufnehmen. Bitte iPadOS aktualisieren.', true); return; }
+  busy = true; blob = null; $('save').classList.add('hide'); $('go').disabled = true; $('prog').classList.remove('hide');
+  try {
+    graph();
+    V.muted = false; await V.play().catch(() => {}); V.pause();
+    V.currentTime = st.from;
+    await new Promise(r => V.addEventListener('seeked', r, {once: true}));
+    const stream = C.captureStream(30);
+    recDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    const rec = new MediaRecorder(stream, Object.assign({videoBitsPerSecond: 9e6, audioBitsPerSecond: 160000}, mime ? {mimeType: mime} : {}));
+    const parts = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    rec.start(1000);
+    await V.play();
+    setMsg('Clip wird erstellt … Bildschirm anlassen.');
+    await new Promise(res => {
+      const tick = () => {
+        $('pbar').style.width = Math.min(100, (V.currentTime - st.from) / (st.to - st.from) * 100) + '%';
+        if (V.currentTime >= st.to || V.ended) { V.pause(); res(); } else requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    rec.stop(); await stopped;
+    stream.getVideoTracks().forEach(t => t.stop());
+    blob = new Blob(parts, {type: (rec.mimeType || mime || 'video/mp4').split(';')[0]});
+    if (!blob.size) throw new Error('leer');
+    const out = document.createElement('video'); out.className = 'out'; out.src = URL.createObjectURL(blob); out.controls = true; out.playsInline = true; out.loop = true;
+    $('phone').querySelector('video.out')?.remove(); $('phone').append(out); C.classList.add('hide');
+    $('save').classList.remove('hide');
+    setMsg('Fertig! Jetzt speichern – danach in „Fotos“ sichern.');
+  } catch (e) {
+    setMsg('Das hat nicht geklappt. Versuch es noch mal – Bildschirm dabei anlassen.', true);
+  }
+  busy = false; $('go').disabled = false; $('prog').classList.add('hide');
+});
+$('save').addEventListener('click', async () => {
+  if (!blob) return;
+  const ext = blob.type.includes('webm') ? 'webm' : 'mp4';
+  if (!downloads) { const fn = fileName.replace(/\s+/g, '_') + '_tiktok.' + ext; const f = new File([blob], fn, {type: blob.type});
+    if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); setMsg('Im Teilen-Menü „Video sichern“ wählen, dann ist er in Fotos.'); return; } catch (e) {} }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.append(a); a.click(); a.remove(); setMsg('Gespeichert in „Downloads“.'); return; }
+  try { await downloads.save({filename: fileName.replace(/\s+/g, '_') + '_tiktok.' + ext, data: blob}); setMsg('Gespeichert! Im Teilen-Menü „Video sichern“ wählen, dann ist er in Fotos.'); }
+  catch (e) { setMsg(e && e.code === 'declined' ? 'Nicht gespeichert.' : 'Speichern ging nicht (' + (e?.code || 'Fehler') + ').', true); }
+});
+// zurück zur Live-Vorschau, wenn etwas geändert wird
+document.querySelector('.set').addEventListener('input', () => { $('phone').querySelector('video.out')?.remove(); C.classList.remove('hide'); });
+document.querySelector('.set').addEventListener('click', e => { if (e.target.closest('button')) { $('phone').querySelector('video.out')?.remove(); C.classList.remove('hide'); } });
+}
+</script>
+</body>
+</html>

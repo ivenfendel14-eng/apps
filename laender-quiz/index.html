@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Länder-Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lebhaft, sportlich, wie eine Spielshow im Atlas
+   IDEA: Expeditions-Logbuch auf Ozeanblau, jede Frage ein neuer Kartenpunkt
+   PICTURE: das Spielfeld selbst, oben ein drehender Globus
+   COLOUR and TYPE: Tiefsee-Blau, Sandgelb, Korallenrot; Baloo 2 + Nunito
+   LAYOUT: eine Spalte, max 640px, Antworten als große Tasten */
+:root{color-scheme:light dark;--bg:light-dark(#e6f1f6,#071e2e);--card:light-dark(#ffffff,#0d2e45);--ink:light-dark(#0a2a40,#eaf4fa);--mute:light-dark(#4d6b80,#94b3c7);--sea:light-dark(#0b4f78,#0f5d8c);--sand:#f2c14e;--coral:#ec5f4f;--ok:#2fa66a;--line:light-dark(#cfe0ea,#1b4563)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sea);color:#fff;padding:22px 16px 56px;position:relative;overflow:hidden}
+.top .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.top h1{font-size:clamp(32px,8vw,48px);font-weight:800}
+.top p{margin:4px 0 0;color:#cfe6f5}
+.globe{flex:none;width:clamp(72px,20vw,110px);aspect-ratio:1;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.waves{position:absolute;left:0;right:0;bottom:-1px;height:40px;width:100%}
+</style>
+<header class="top">
+  <div class="in">
+    <svg class="globe" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#1d86c4"/>
+      <path d="M22 30c8-6 18-4 22 2s-2 10 4 14 2 12-6 12-10 6-14 0-12-20-6-28zM58 18c8 2 16 8 18 16s-6 6-10 4-10 2-12-4 0-17 4-16zM62 56c8-2 16 2 16 10s-8 16-14 14-8-8-6-14 0-9 4-10z" fill="#f2c14e"/>
+      <ellipse cx="50" cy="50" rx="46" ry="46" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+      <ellipse cx="50" cy="50" rx="20" ry="46" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>
+      <path d="M4 50h92" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/>
+      <circle cx="36" cy="32" r="14" fill="#fff" opacity=".12"/>
+    </svg>
+    <div><h1>Länder-Quiz</h1><p>Hauptstädte, Flaggen, Kontinente und Größen – wie gut kennst du die Welt?</p></div>
+  </div>
+  <svg class="waves" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20q50-20 100 0t100 0 100 0 100 0v20H0z" fill="var(--bg)"/></svg>
+</header>
+
+<style>
+.lvbox{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;margin-top:-28px;position:relative}
+.lvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lv{min-height:46px;border-radius:12px;font-family:"Baloo 2";font-size:19px;font-weight:700;color:var(--mute)}
+.lv.on{background:var(--sea);color:#fff}
+.lv[data-l=hard].on{background:var(--coral)}
+.lvd{margin:8px 4px 2px;font-size:14px;color:var(--mute);text-align:center}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.mode.alt{background:var(--sea);border-color:var(--sea);color:#fff}
+.mode.alt small,.mode.alt .hs{color:#cfe6f5}
+.mode{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;text-align:left;min-height:120px;display:flex;flex-direction:column;gap:4px;transition:transform .15s,border-color .15s}
+.mode:hover{transform:translateY(-2px);border-color:var(--sand)}
+.mode .ico{font-size:30px;line-height:1}
+.mode h3{font-size:22px}
+.mode small{color:var(--mute);font-size:14px}
+.mode .hs{margin-top:auto;font-size:13px;color:var(--mute)}
+.mode.wide{grid-column:1/-1;background:var(--sand);border-color:var(--sand);color:#2b1d00}
+.mode.wide small,.mode.wide .hs{color:#5a4410}
+.rules{margin-top:18px;color:var(--mute);font-size:15px}
+</style>
+<main class="wrap">
+<section id="menu">
+  <div class="lvbox"><div class="lvs" id="lvls" role="group" aria-label="Schwierigkeit"></div><p class="lvd" id="lvd"></p></div>
+  <div class="modes" id="modes"></div>
+  <p class="rules">Leicht: 15 Sekunden pro Frage. Mittel: 10 Sekunden und 1,5-fache Punkte. Schwer: 7 Sekunden und doppelte Punkte. Schnelle Antworten und Serien geben Bonus. Im Geo-Tipp kannst du die Karte mit zwei Fingern zoomen. Dein Rekord wird pro Modus und Stufe gespeichert.</p>
+</section>
+
+<style>
+#game{display:none;margin-top:-28px;position:relative}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-weight:700}
+.hud .pts{font-family:"Baloo 2";font-size:24px}
+.streak{color:var(--coral)}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:var(--sea);transition:width .3s}
+.timer i{background:var(--sand);transition:width .1s linear}
+.timer.low i{background:var(--coral)}
+.q{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px 18px;text-align:center;margin-top:10px}
+.q .lbl{color:var(--mute);font-size:15px;font-weight:700}
+.q .big{font-size:clamp(30px,8vw,44px);margin-top:6px;text-wrap:balance}
+.q .flag{font-size:clamp(90px,26vw,130px);line-height:1.1;margin-top:4px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.opts.six{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{background:var(--card);border:2px solid var(--line);border-radius:16px;min-height:64px;padding:10px 12px;font-weight:700;font-size:17px;transition:transform .1s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--sea);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.no{background:var(--coral);border-color:var(--coral);color:#fff}
+.opt .sub{display:block;font-weight:500;font-size:13px;opacity:.85}
+.map.short{height:min(42vh,340px)}
+.map{display:none;height:min(58vh,460px);border-radius:18px;overflow:hidden;background:#1d6fa3;margin-top:12px;border:2px solid var(--line);touch-action:none}
+.fb{min-height:28px;text-align:center;font-weight:700;margin-top:12px}
+.next{display:none;width:100%;margin-top:6px;background:var(--sea);color:#fff;border-radius:16px;min-height:54px;font-family:"Baloo 2";font-size:22px}
+.quit{display:block;margin:14px auto 0;color:var(--mute);text-decoration:underline;min-height:44px}
+@media(max-width:380px){.opt{font-size:15px}}
+</style>
+<section id="game" aria-live="polite">
+  <div class="hud"><span><span id="qn">Frage 1/10</span> · <span id="lvtag"></span></span><span class="streak" id="st"></span><span class="pts" id="pts">0</span></div>
+  <div class="bar"><i id="prog" style="width:0"></i></div>
+  <div class="bar timer" id="tbar"><i id="tim" style="width:100%"></i></div>
+  <div class="q" id="q"></div>
+  <div class="opts" id="opts"></div>
+  <div class="map" id="map" aria-label="Weltkarte"></div>
+  <div class="fb" id="fb"></div>
+  <button class="next" id="next">Weiter</button>
+  <button class="quit" id="quit">Runde abbrechen</button>
+</section>
+
+<style>
+#end{display:none;margin-top:-28px;position:relative}
+.res{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:24px 18px;text-align:center}
+.res .score{font-family:"Baloo 2";font-size:clamp(52px,16vw,80px);color:var(--sea);font-weight:800;line-height:1}
+:root[data-theme=dark] .res .score{color:var(--sand)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .res .score{color:var(--sand)}}
+.res .msg{font-size:20px;font-weight:700;margin-top:8px}
+.res .rec{display:inline-block;margin-top:10px;background:var(--sand);color:#2b1d00;border-radius:99px;padding:4px 14px;font-weight:700}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.btns button{min-height:54px;border-radius:16px;font-family:"Baloo 2";font-size:20px;background:var(--sea);color:#fff}
+.btns button+button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.rev h3{font-size:22px;margin:22px 0 8px}
+.rev ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rev li{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+.rev li b{color:var(--ok)}.rev li s{color:var(--coral)}
+</style>
+<section id="end">
+  <div class="res"><div class="lbl" id="emode"></div><div class="score" id="escore">0</div><div class="msg" id="emsg"></div><div id="erec"></div></div>
+  <div class="btns"><button id="again">Nochmal</button><button id="home">Andere Modi</button></div>
+  <div class="rev" id="rev"></div>
+</section>
+</main>
+
+<script>
+{
+// [Name, Hauptstadt, Kontinent, Flagge, Fläche in km²]
+const C=[
+["Deutschland","Berlin","EU","🇩🇪",357588],["Frankreich","Paris","EU","🇫🇷",551695],["Spanien","Madrid","EU","🇪🇸",505990],["Italien","Rom","EU","🇮🇹",302073],["Portugal","Lissabon","EU","🇵🇹",92212],["Niederlande","Amsterdam","EU","🇳🇱",41850],["Belgien","Brüssel","EU","🇧🇪",30689],["Österreich","Wien","EU","🇦🇹",83879],["Schweiz","Bern","EU","🇨🇭",41285],["Polen","Warschau","EU","🇵🇱",312696],["Tschechien","Prag","EU","🇨🇿",78871],["Ungarn","Budapest","EU","🇭🇺",93030],["Griechenland","Athen","EU","🇬🇷",131957],["Schweden","Stockholm","EU","🇸🇪",450295],["Norwegen","Oslo","EU","🇳🇴",385207],["Finnland","Helsinki","EU","🇫🇮",338455],["Dänemark","Kopenhagen","EU","🇩🇰",42933],["Irland","Dublin","EU","🇮🇪",70273],["Vereinigtes Königreich","London","EU","🇬🇧",243610],["Island","Reykjavík","EU","🇮🇸",103000],["Ukraine","Kiew","EU","🇺🇦",603628],["Rumänien","Bukarest","EU","🇷🇴",238397],["Bulgarien","Sofia","EU","🇧🇬",110994],["Kroatien","Zagreb","EU","🇭🇷",56594],["Serbien","Belgrad","EU","🇷🇸",88361],["Estland","Tallinn","EU","🇪🇪",45339],["Lettland","Riga","EU","🇱🇻",64589],["Litauen","Vilnius","EU","🇱🇹",65300],["Slowakei","Bratislava","EU","🇸🇰",49035],["Slowenien","Ljubljana","EU","🇸🇮",20273],
+["Russland","Moskau","","🇷🇺",17098246],["Türkei","Ankara","","🇹🇷",783562],
+["China","Peking","AS","🇨🇳",9596961],["Japan","Tokio","AS","🇯🇵",377975],["Indien","Neu-Delhi","AS","🇮🇳",3287263],["Südkorea","Seoul","AS","🇰🇷",100210],["Thailand","Bangkok","AS","🇹🇭",513120],["Vietnam","Hanoi","AS","🇻🇳",331212],["Philippinen","Manila","AS","🇵🇭",300000],["Pakistan","Islamabad","AS","🇵🇰",796095],["Iran","Teheran","AS","🇮🇷",1648195],["Saudi-Arabien","Riad","AS","🇸🇦",2149690],["Mongolei","Ulan-Bator","AS","🇲🇳",1564116],["Kasachstan","Astana","AS","🇰🇿",2724900],["Afghanistan","Kabul","AS","🇦🇫",652230],["Nepal","Kathmandu","AS","🇳🇵",147181],["Irak","Bagdad","AS","🇮🇶",438317],["Vereinigte Arabische Emirate","Abu Dhabi","AS","🇦🇪",83600],["Malaysia","Kuala Lumpur","AS","🇲🇾",330803],["Singapur","Singapur","AS","🇸🇬",734],
+["Ägypten","Kairo","AF","🇪🇬",1002450],["Nigeria","Abuja","AF","🇳🇬",923768],["Südafrika","Pretoria","AF","🇿🇦",1221037],["Kenia","Nairobi","AF","🇰🇪",580367],["Marokko","Rabat","AF","🇲🇦",446550],["Äthiopien","Addis Abeba","AF","🇪🇹",1104300],["Algerien","Algier","AF","🇩🇿",2381741],["Ghana","Accra","AF","🇬🇭",238533],["Tansania","Dodoma","AF","🇹🇿",945087],["Senegal","Dakar","AF","🇸🇳",196722],["Madagaskar","Antananarivo","AF","🇲🇬",587041],["Tunesien","Tunis","AF","🇹🇳",163610],["Kamerun","Jaunde","AF","🇨🇲",475442],["Angola","Luanda","AF","🇦🇴",1246700],["DR Kongo","Kinshasa","AF","🇨🇩",2344858],["Mali","Bamako","AF","🇲🇱",1240192],
+["USA","Washington, D.C.","NA","🇺🇸",9833517],["Kanada","Ottawa","NA","🇨🇦",9984670],["Mexiko","Mexiko-Stadt","NA","🇲🇽",1964375],["Kuba","Havanna","NA","🇨🇺",109884],["Jamaika","Kingston","NA","🇯🇲",10991],["Panama","Panama-Stadt","NA","🇵🇦",75417],["Costa Rica","San José","NA","🇨🇷",51100],["Guatemala","Guatemala-Stadt","NA","🇬🇹",108889],
+["Brasilien","Brasília","SA","🇧🇷",8515767],["Argentinien","Buenos Aires","SA","🇦🇷",2780400],["Chile","Santiago de Chile","SA","🇨🇱",756102],["Peru","Lima","SA","🇵🇪",1285216],["Kolumbien","Bogotá","SA","🇨🇴",1141748],["Venezuela","Caracas","SA","🇻🇪",916445],["Ecuador","Quito","SA","🇪🇨",283561],["Bolivien","Sucre","SA","🇧🇴",1098581],["Uruguay","Montevideo","SA","🇺🇾",176215],["Paraguay","Asunción","SA","🇵🇾",406752],
+["Australien","Canberra","OC","🇦🇺",7692024],["Neuseeland","Wellington","OC","🇳🇿",268021],["Fidschi","Suva","OC","🇫🇯",18274],["Papua-Neuguinea","Port Moresby","OC","🇵🇬",462840]
+].map(([n,c,k,f,a])=>({n,c,k,f,a}));
+// Koordinaten der Hauptstädte [Breite, Länge]
+const LL={"Deutschland":[52.52,13.40],"Frankreich":[48.86,2.35],"Spanien":[40.42,-3.70],"Italien":[41.90,12.50],"Portugal":[38.72,-9.14],"Niederlande":[52.37,4.90],"Belgien":[50.85,4.35],"Österreich":[48.21,16.37],"Schweiz":[46.95,7.45],"Polen":[52.23,21.01],"Tschechien":[50.08,14.44],"Ungarn":[47.50,19.04],"Griechenland":[37.98,23.73],"Schweden":[59.33,18.07],"Norwegen":[59.91,10.75],"Finnland":[60.17,24.94],"Dänemark":[55.68,12.57],"Irland":[53.35,-6.26],"Vereinigtes Königreich":[51.51,-0.13],"Island":[64.15,-21.94],"Ukraine":[50.45,30.52],"Rumänien":[44.43,26.10],"Bulgarien":[42.70,23.32],"Kroatien":[45.81,15.98],"Serbien":[44.79,20.45],"Estland":[59.44,24.75],"Lettland":[56.95,24.11],"Litauen":[54.69,25.28],"Slowakei":[48.15,17.11],"Slowenien":[46.06,14.51],"Russland":[55.76,37.62],"Türkei":[39.93,32.86],"China":[39.90,116.41],"Japan":[35.68,139.69],"Indien":[28.61,77.21],"Südkorea":[37.57,126.98],"Thailand":[13.76,100.50],"Vietnam":[21.03,105.85],"Philippinen":[14.60,120.98],"Pakistan":[33.68,73.05],"Iran":[35.69,51.39],"Saudi-Arabien":[24.71,46.68],"Mongolei":[47.89,106.91],"Kasachstan":[51.17,71.45],"Afghanistan":[34.56,69.21],"Nepal":[27.72,85.32],"Irak":[33.31,44.36],"Vereinigte Arabische Emirate":[24.45,54.38],"Malaysia":[3.14,101.69],"Singapur":[1.35,103.82],"Ägypten":[30.04,31.24],"Nigeria":[9.08,7.40],"Südafrika":[-25.75,28.19],"Kenia":[-1.29,36.82],"Marokko":[34.02,-6.84],"Äthiopien":[9.03,38.74],"Algerien":[36.75,3.06],"Ghana":[5.60,-0.19],"Tansania":[-6.16,35.75],"Senegal":[14.72,-17.47],"Madagaskar":[-18.88,47.51],"Tunesien":[36.81,10.18],"Kamerun":[3.85,11.50],"Angola":[-8.84,13.23],"DR Kongo":[-4.44,15.27],"Mali":[12.64,-8.00],"USA":[38.91,-77.04],"Kanada":[45.42,-75.70],"Mexiko":[19.43,-99.13],"Kuba":[23.11,-82.37],"Jamaika":[17.97,-76.79],"Panama":[8.98,-79.52],"Costa Rica":[9.93,-84.08],"Guatemala":[14.63,-90.51],"Brasilien":[-15.79,-47.88],"Argentinien":[-34.60,-58.38],"Chile":[-33.45,-70.67],"Peru":[-12.05,-77.04],"Kolumbien":[4.71,-74.07],"Venezuela":[10.48,-66.90],"Ecuador":[-0.18,-78.47],"Bolivien":[-19.03,-65.26],"Uruguay":[-34.90,-56.16],"Paraguay":[-25.26,-57.58],"Australien":[-35.28,149.13],"Neuseeland":[-41.29,174.78],"Fidschi":[-18.14,178.44],"Papua-Neuguinea":[-9.44,147.18]};
+C.forEach(x=>x.ll=LL[x.n]);
+const KONT={EU:"Europa",AS:"Asien",AF:"Afrika",NA:"Nordamerika",SA:"Südamerika",OC:"Ozeanien"};
+// Bekanntheit: 1 = sehr bekannt, 2 = mittel, 3 = schwer
+const T1="Deutschland Frankreich Spanien Italien Portugal Niederlande Belgien Österreich Schweiz Polen Griechenland Schweden Norwegen Dänemark Irland|Vereinigtes Königreich|Ukraine Russland Türkei China Japan Indien Südkorea Thailand USA Kanada Mexiko Brasilien Argentinien Australien Ägypten Südafrika".split(/[ |]/).concat(["Vereinigtes Königreich"]);
+const T3="Slowenien Slowakei Lettland Litauen Estland Serbien Bulgarien Mongolei Kasachstan Nepal Afghanistan Irak Tansania Senegal Madagaskar Kamerun Mali Angola Äthiopien Ghana Jamaika Panama Guatemala Ecuador Bolivien Uruguay Paraguay Fidschi Papua-Neuguinea".split(" ").concat(["DR Kongo","Costa Rica"]);
+C.forEach(x=>x.t=T1.includes(x.n)?1:T3.includes(x.n)?3:2);
+// Flaggen, die sich ähneln (für „Schwer“)
+const SIM=[["Irland","Italien","Mexiko","Ungarn","Bulgarien","Iran"],["Niederlande","Russland","Serbien","Slowenien","Slowakei","Kroatien","Paraguay","Frankreich"],["Schweden","Finnland","Norwegen","Dänemark","Island"],["Australien","Neuseeland","Fidschi","Vereinigtes Königreich"],["Kolumbien","Ecuador","Venezuela"],["Ghana","Senegal","Mali","Kamerun","Äthiopien","Bolivien"],["Ägypten","Irak","Jemen"],["Estland","Lettland","Litauen","Österreich"],["Argentinien","Uruguay","Guatemala","Costa Rica","Kuba","Panama","Chile"],["Tunesien","Türkei","Polen","Singapur","Japan"],["USA","Malaysia","Chile","Kuba"],["Kenia","Südafrika","Tansania","Jamaika"],["Indien","Niger","Irland"]];
+// Städte für den Stadt-Spotter: [Stadt, Land, Breite, Länge, Stufe]
+const EXTRA=[["New York","USA",40.71,-74.01,1],["Los Angeles","USA",34.05,-118.24,1],["Rio de Janeiro","Brasilien",-22.91,-43.17,1],["Sydney","Australien",-33.87,151.21,1],["Istanbul","Türkei",41.01,28.98,1],["Dubai","Vereinigte Arabische Emirate",25.20,55.27,1],["Hamburg","Deutschland",53.55,9.99,1],["München","Deutschland",48.14,11.58,1],["Barcelona","Spanien",41.39,2.17,1],
+["Chicago","USA",41.88,-87.63,2],["Miami","USA",25.76,-80.19,2],["San Francisco","USA",37.77,-122.42,2],["Las Vegas","USA",36.17,-115.14,2],["Toronto","Kanada",43.65,-79.38,2],["Vancouver","Kanada",49.28,-123.12,2],["São Paulo","Brasilien",-23.55,-46.63,2],["Melbourne","Australien",-37.81,144.96,2],["Köln","Deutschland",50.94,6.96,2],["Frankfurt","Deutschland",50.11,8.68,2],["Mailand","Italien",45.46,9.19,2],["Venedig","Italien",45.44,12.32,2],["Marseille","Frankreich",43.30,5.37,2],["Zürich","Schweiz",47.38,8.54,2],["Manchester","Vereinigtes Königreich",53.48,-2.24,2],["Sankt Petersburg","Russland",59.93,30.34,2],["Kapstadt","Südafrika",-33.92,18.42,2],["Mumbai","Indien",19.08,72.88,2],["Shanghai","China",31.23,121.47,2],["Hongkong","China",22.32,114.17,2],
+["Neapel","Italien",40.85,14.27,3],["Lyon","Frankreich",45.76,4.84,3],["Genf","Schweiz",46.20,6.14,3],["Edinburgh","Vereinigtes Königreich",55.95,-3.19,3],["Osaka","Japan",34.69,135.50,3],["Lagos","Nigeria",6.52,3.38,3],["Casablanca","Marokko",33.57,-7.59,3],["Marrakesch","Marokko",31.63,-7.99,3],["Ho-Chi-Minh-Stadt","Vietnam",10.82,106.63,3],["Auckland","Neuseeland",-36.85,174.76,3],["Porto","Portugal",41.15,-8.61,3],["Sevilla","Spanien",37.39,-5.98,3],["Krakau","Polen",50.06,19.94,3],["Dresden","Deutschland",51.05,13.74,3],["Seattle","USA",47.61,-122.33,3],["Montreal","Kanada",45.50,-73.57,3],["Perth","Australien",-31.95,115.86,3]];
+const HARDCAP=["Canberra","Ottawa","Ankara","Bern","Brasília","Pretoria"];
+const CITY=C.map(x=>({n:x.c,land:x.n,f:x.f,k:x.k||"EU",ll:x.ll,t:HARDCAP.includes(x.c)?2:x.t})).concat(EXTRA.map(([n,l,a,b,t])=>{const c=C.find(x=>x.n===l);return{n,land:l,f:c.f,k:c.k||"EU",ll:[a,b],t}}));
+
+const MODES=[
+ {id:"geo",ico:"📍",t:"Geo-Tipp",d:"Wie GeoGuessr: tippe auf die Karte, wo die Hauptstadt liegt. 5 Runden, max. 5000 Punkte",wide:1},
+ {id:"spot",ico:"🛰️",t:"Stadt-Spotter",d:"Du schaust von oben auf die Karte – welche Stadt ist markiert?",wide:2},
+ {id:"cap",ico:"🏛️",t:"Hauptstädte",d:"Land gegeben – finde die Hauptstadt"},
+ {id:"rev",ico:"🔄",t:"Rückwärts",d:"Hauptstadt gegeben – welches Land?"},
+ {id:"flag",ico:"🚩",t:"Flaggen",d:"Welches Land gehört zur Flagge?"},
+ {id:"kont",ico:"🌍",t:"Kontinente",d:"Wo liegt das Land?"},
+ {id:"size",ico:"📏",t:"Größer?",d:"Welches Land hat mehr Fläche?"},
+ {id:"mix",ico:"🎲",t:"Mix-Marathon",d:"Alle Quiz-Modi durcheinander"}];
+const LV={
+ easy:{l:"Leicht",d:"Bekannte Länder, falsche Antworten von anderen Kontinenten, viel Zeit",tier:1,T:15,mul:1,geoT:35,geoK:3000,spotT:15,zoom:2.2},
+ mid:{l:"Mittel",d:"Weniger bekannte Länder, falsche Antworten aus derselben Region",tier:2,T:10,mul:1.5,geoT:25,geoK:2000,spotT:12,zoom:5},
+ hard:{l:"Schwer",d:"Exotische Länder, ähnliche Flaggen, Nachbarstädte, wenig Zeit",tier:3,T:7,mul:2,geoT:15,geoK:1100,spotT:10,zoom:11}};
+const N=10,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const fmt=x=>x.toLocaleString("de-DE")+" km²";
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const km=(a,b)=>{const r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 6371*2*Math.asin(Math.sqrt(h))};
+let hs={},lvl="easy";
+try{hs=JSON.parse(localStorage.getItem("lq-hs")||"{}");lvl=localStorage.getItem("lq-lv")||"easy";if(!LV[lvl])lvl="easy"}catch(e){}
+const saveHs=()=>{try{localStorage.setItem("lq-hs",JSON.stringify(hs));localStorage.setItem("lq-lv",lvl)}catch(e){}};
+
+function menu(){
+ $("lvls").innerHTML=Object.entries(LV).map(([k,v])=>`<button class="lv${k===lvl?" on":""}" data-l="${k}" aria-pressed="${k===lvl}">${v.l}</button>`).join("");
+ $("lvd").textContent=LV[lvl].d;
+ $("modes").innerHTML=MODES.map(m=>{const r=hs[m.id+"-"+lvl];return`<button class="mode${m.wide?" wide":""}${m.wide===2?" alt":""}" data-m="${m.id}"><span class="ico">${m.ico}</span><h3>${m.t}</h3><small>${m.d}</small><span class="hs">${r?`Rekord (${LV[lvl].l}): ${r} Punkte`:`Noch kein Rekord auf ${LV[lvl].l}`}</span></button>`}).join("");
+ show("menu");
+}
+function show(id){for(const s of["menu","game","end"])$(s).style.display=s===id?"block":"none";window.scrollTo(0,0)}
+
+// Pool je nach Stufe; wenn zu klein, eine Stufe dazunehmen
+function poolFor(list,tier,used){
+ let p=list.filter(x=>x.t===tier&&!used.has(x.n));
+ if(p.length<3)p=list.filter(x=>Math.abs(x.t-tier)<=1&&!used.has(x.n));
+ if(!p.length)p=list.filter(x=>!used.has(x.n));
+ return p;
+}
+// falsche Antworten je nach Stufe
+function others(it,key,n,lv,list=C,flagSim){
+ const c=list.filter(x=>x!==it&&x[key]!==it[key]);
+ let order;
+ if(lv==="easy")order=shuf(c.filter(x=>x.k!==it.k&&x.t<=2)).concat(shuf(c));
+ else if(lv==="mid")order=shuf(c.filter(x=>x.k===it.k)).concat(shuf(c));
+ else{const g=flagSim?SIM.filter(s=>s.includes(it.n)).flat():[];order=shuf(c.filter(x=>g.includes(x.n))).concat(shuf(c.filter(x=>x.k===it.k&&x.t>=2)),shuf(c.filter(x=>x.k===it.k)),shuf(c))}
+ const out=[],seen=new Set([it[key]]);
+ for(const x of order){if(!seen.has(x[key])){seen.add(x[key]);out.push(x)}if(out.length===n)break}
+ return out;
+}
+function makeQ(mode,used,lv){
+ const L=LV[lv];
+ if(mode==="mix")mode=rnd(["cap","flag","kont","size","rev"]);
+ if(mode==="spot"){
+  const it=rnd(poolFor(CITY,L.tier,used));used.add(it.n);
+  let o;if(lv==="hard")o=CITY.filter(x=>x!==it&&x.n!==it.n).sort((a,b)=>km(a.ll,it.ll)-km(b.ll,it.ll)).slice(0,3);else o=others(it,"n",3,lv,CITY);
+  return{mode,lbl:"Welche Stadt siehst du von oben?",main:"",opts:shuf([it,...o]).map(x=>({t:x.n})),ans:it.n,it,info:`${it.n} (${it.f} ${it.land})`};
+ }
+ let pool=poolFor(mode==="kont"?C.filter(x=>x.k):C,L.tier,used);
+ const it=rnd(pool);used.add(it.n);
+ if(mode==="cap"){const o=shuf([it,...others(it,"c",3,lv)]);return{mode,lbl:"Was ist die Hauptstadt von",main:`<div class="big">${esc(it.n)}?</div>`,opts:o.map(x=>({t:x.c})),ans:it.c,info:`${it.f} ${it.n} → ${it.c}`}}
+ if(mode==="rev"){const o=shuf([it,...others(it,"n",3,lv)]);return{mode,lbl:"Welches Land hat diese Hauptstadt?",main:`<div class="big">${esc(it.c)}</div>`,opts:o.map(x=>({t:x.n})),ans:it.n,info:`${it.c} → ${it.f} ${it.n}`}}
+ if(mode==="flag"){const o=shuf([it,...others(it,"n",3,lv,C,true)]);return{mode,lbl:"Zu welchem Land gehört diese Flagge?",main:`<div class="flag" role="img" aria-label="Flagge">${it.f}</div>`,opts:o.map(x=>({t:x.n})),ans:it.n,info:`${it.f} = ${it.n}`}}
+ if(mode==="kont")return{mode,six:1,lbl:"Auf welchem Kontinent liegt",main:`<div class="big">${esc(it.n)}?</div>`,opts:Object.values(KONT).map(t=>({t})),ans:KONT[it.k],info:`${it.n} liegt in ${KONT[it.k]}`};
+ if(mode==="geo")return{mode,lbl:`Wo liegt ${it.c}? Tippe auf die Karte`,main:`<div class="big">${esc(it.f)} ${esc(it.c)}</div><div class="lbl" style="margin-top:4px">Hauptstadt von ${esc(it.n)}</div>`,opts:[],ans:it.n,it,info:`${it.c} (${it.n})`};
+ // Größer? – Leicht: großer Unterschied, Schwer: fast gleich groß
+ const [lo,hi]=lv==="easy"?[3,1e9]:lv==="mid"?[1.5,3]:[1.08,1.5];
+ let cand=shuf(C.filter(b=>{if(b===it)return false;const r=Math.max(b.a,it.a)/Math.min(b.a,it.a);return r>=lo&&r<hi}));
+ const b=cand[0]||rnd(C.filter(x=>x!==it));used.add(b.n);
+ const big=b.a>it.a?b:it,pair=shuf([it,b]);
+ return{mode,lbl:"Welches Land ist flächenmäßig größer?",main:`<div class="big">${esc(pair[0].f)} vs ${esc(pair[1].f)}</div>`,opts:pair.map(x=>({t:x.n,sub:x.f})),ans:big.n,info:`${pair[0].n}: ${fmt(pair[0].a)} · ${pair[1].n}: ${fmt(pair[1].a)}`,reveal:x=>fmt(C.find(c=>c.n===x).a)};
+}
+
+let S=null,tick=null,chart=null;
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+function loadMap(){
+ if(chart)return Promise.resolve();
+ const p=window.echarts?Promise.resolve():loadJs("https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js");
+ return p.then(()=>window.echarts.getMap&&window.echarts.getMap("world")?0:loadJs("https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js")).then(()=>{
+  chart=echarts.init($("map"));
+  chart.setOption({animation:false,geo:{map:"world",roam:true,center:[10,25],zoom:1.15,scaleLimit:{min:1,max:30},label:{show:false},itemStyle:{areaColor:"#f2c14e",borderColor:"#8a6a1c",borderWidth:.6},emphasis:{label:{show:false},itemStyle:{areaColor:"#f7d27a"}}},
+   series:[{type:"lines",coordinateSystem:"geo",data:[],silent:true,lineStyle:{color:"#fff",width:2,type:"dashed",opacity:1}},{type:"scatter",coordinateSystem:"geo",data:[],symbolSize:16,silent:true,itemStyle:{borderColor:"#fff",borderWidth:2}}]});
+  chart.getZr().on("click",e=>{if(!S||S.mode!=="geo"||S.locked)return;const p=chart.convertFromPixel({geoIndex:0},[e.offsetX,e.offsetY]);if(p&&isFinite(p[0]))answerGeo(p)});
+  const ro=new ResizeObserver(()=>chart&&chart.resize());ro.observe($("map"));
+ });
+}
+const ll2=ll=>[ll[1],ll[0]];
+
+function start(mode){
+ const used=new Set(),n=mode==="geo"?5:N,L=LV[lvl],map=mode==="geo"||mode==="spot";
+ S={mode,lv:lvl,n,T:mode==="geo"?L.geoT:mode==="spot"?L.spotT:L.T,i:0,pts:0,streak:0,best:0,right:0,qs:Array.from({length:n},()=>makeQ(mode,used,lvl)),miss:[]};
+ show("game");
+ $("lvtag").textContent=L.l;
+ $("map").style.display=map?"block":"none";$("map").classList.toggle("short",mode==="spot");
+ $("opts").style.display=mode==="geo"?"none":"grid";
+ if(map){$("q").innerHTML='<div class="lbl">Weltkarte wird geladen …</div>';$("opts").innerHTML="";$("fb").textContent="";
+  loadMap().then(()=>{chart.resize();ask()}).catch(()=>{$("q").innerHTML='<div class="lbl">Die Karte konnte nicht geladen werden. Prüf deine Verbindung und versuch es nochmal.</div>'});
+ }else ask();
+}
+function ask(){
+ const q=S.qs[S.i];S.locked=false;
+ $("qn").textContent=`${S.mode==="geo"?"Runde":"Frage"} ${S.i+1}/${S.n}`;
+ $("pts").textContent=S.pts;
+ $("st").textContent=S.streak>=2?`🔥 ${S.streak}er-Serie`:"";
+ $("prog").style.width=(S.i/S.n*100)+"%";
+ $("q").innerHTML=`<div class="lbl">${esc(q.lbl)}</div>${q.main}`;
+ $("opts").className="opts"+(q.six?" six":"");
+ $("opts").innerHTML=q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}${o.sub?`<span class="sub">${esc(o.sub)}</span>`:""}</button>`).join("");
+ $("fb").textContent="";$("next").style.display="none";
+ if(S.mode==="geo"&&chart)chart.setOption({geo:{roam:true,center:[10,25],zoom:1.15},series:[{data:[]},{data:[]}]});
+ if(S.mode==="spot"&&chart){const c=ll2(q.it.ll);chart.setOption({geo:{roam:false,center:c,zoom:LV[S.lv].zoom},series:[{data:[]},{data:[{value:c,symbol:"pin",symbolSize:38,itemStyle:{color:"#ec5f4f"}}]}]})}
+ S.t0=performance.now();clearInterval(tick);
+ tick=setInterval(()=>{const left=S.T-(performance.now()-S.t0)/1000;$("tim").style.width=Math.max(0,left/S.T*100)+"%";$("tbar").classList.toggle("low",left<3);if(left<=0){S.mode==="geo"?answerGeo(null):answer(null)}},100);
+}
+function finishQ(){
+ $("pts").textContent=S.pts;$("st").textContent=S.streak>=2?`🔥 ${S.streak}er-Serie`:"";
+ $("next").textContent=S.i<S.n-1?"Weiter":"Ergebnis ansehen";$("next").style.display="block";$("next").focus({preventScroll:true});
+}
+function answerGeo(p){
+ if(S.locked)return;S.locked=true;clearInterval(tick);
+ const q=S.qs[S.i],t=q.it.ll,tgt=ll2(t),pts0=[{value:tgt,itemStyle:{color:"#2fa66a"}}];
+ if(!p){chart.setOption({series:[{data:[]},{data:pts0}]});S.streak=0;S.miss.push({info:`${q.info} – Zeit abgelaufen`,geo:1});$("fb").textContent=`Zeit um! ${q.info} ist der grüne Punkt.`;$("fb").style.color="var(--coral)";return finishQ()}
+ const d=Math.round(km([p[1],p[0]],t)),g=d<50?1000:Math.round(1000*Math.exp(-d/LV[S.lv].geoK));
+ chart.setOption({series:[{data:[{coords:[p,tgt]}]},{data:[{value:p,itemStyle:{color:"#ec5f4f"}},...pts0]}]});
+ S.pts+=g;
+ if(d<500){S.streak++;S.right++;S.best=Math.max(S.best,S.streak)}else{S.streak=0;S.miss.push({info:`${q.info}: ${d.toLocaleString("de-DE")} km daneben`,geo:1})}
+ $("fb").textContent=`${d.toLocaleString("de-DE")} km entfernt · +${g} Punkte`;$("fb").style.color=d<500?"var(--ok)":d<1500?"var(--ink)":"var(--coral)";
+ finishQ();
+}
+function answer(k){
+ if(S.locked)return;S.locked=true;clearInterval(tick);
+ const q=S.qs[S.i],btns=[...$("opts").children],left=Math.max(0,S.T-(performance.now()-S.t0)/1000);
+ const chosen=k===null?null:q.opts[k].t,ok=chosen===q.ans;
+ btns.forEach((b,i)=>{b.disabled=true;const t=q.opts[i].t;if(t===q.ans)b.classList.add("ok");else if(i===k)b.classList.add("no");if(q.reveal){const s=b.querySelector(".sub");if(s)s.textContent=q.opts[i].sub+" "+q.reveal(t)}});
+ if(S.mode==="spot"&&chart)chart.setOption({geo:{roam:true,zoom:Math.max(1.2,LV[S.lv].zoom/3)}});
+ if(ok){S.streak++;S.right++;S.best=Math.max(S.best,S.streak);const g=Math.round((100+left*10+(S.streak>=3?50:0))*LV[S.lv].mul);S.pts+=g;$("fb").textContent=`Richtig! +${g}`+(S.streak>=3?" (Serienbonus)":"");$("fb").style.color="var(--ok)"}
+ else{S.streak=0;S.miss.push({info:q.info,you:chosen});$("fb").textContent=k===null?`Zeit um! ${q.info}`:`Leider falsch – ${q.info}`;$("fb").style.color="var(--coral)"}
+ finishQ();
+}
+function next(){S.i++;if(S.i<S.n)ask();else end()}
+function end(){
+ clearInterval(tick);const m=MODES.find(x=>x.id===S.mode),key=S.mode+"-"+S.lv,isRec=S.pts>(hs[key]||0),geo=S.mode==="geo",L=LV[S.lv];
+ if(isRec){hs[key]=S.pts;saveHs()}
+ $("emode").textContent=geo?`${m.t} · ${L.l} · ${S.right} von ${S.n} unter 500 km`:`${m.t} · ${L.l} · ${S.right} von ${S.n} richtig · beste Serie ${S.best}`;
+ $("escore").textContent=S.pts;
+ const r=geo?S.pts/5000:S.right/S.n;
+ $("emsg").textContent=r>=.95?(S.lv==="hard"?"Unglaublich – Geografie-Profi!":"Perfekt! Probier mal die nächste Stufe."):r>=.75?"Stark – fast fehlerfrei!":r>=.5?"Solide! Da geht noch was.":"Übung macht den Meister – nochmal?";
+ $("erec").innerHTML=isRec&&S.pts>0?`<span class="rec">Neuer Rekord auf ${L.l}!</span>`:`<div class="lbl" style="margin-top:8px">Rekord auf ${L.l}: ${hs[key]||0} Punkte</div>`;
+ $("rev").innerHTML=S.miss.length?`<h3>Das merkst du dir jetzt</h3><ul>${S.miss.map(x=>`<li><b>${esc(x.info)}</b>${x.geo?"":x.you?`<br><small>Deine Antwort: <s>${esc(x.you)}</s></small>`:"<br><small>Keine Antwort</small>"}</li>`).join("")}</ul>`:"";
+ show("end");
+}
+$("lvls").addEventListener("click",e=>{const b=e.target.closest(".lv");if(b){lvl=b.dataset.l;saveHs();menu()}});
+$("modes").addEventListener("click",e=>{const b=e.target.closest(".mode");if(b)start(b.dataset.m)});
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)answer(+b.dataset.k)});
+$("next").addEventListener("click",next);
+$("quit").addEventListener("click",()=>{clearInterval(tick);menu()});
+$("again").addEventListener("click",()=>start(S.mode));
+$("home").addEventListener("click",menu);
+document.addEventListener("keydown",e=>{if($("game").style.display!=="block"||!S)return;if(!S.locked&&S.mode!=="geo"&&/^[1-6]$/.test(e.key)){const k=+e.key-1;if(k<S.qs[S.i].opts.length)answer(k)}else if(S.locked&&e.key==="Enter"&&document.activeElement!==$("next"))next()});
+menu();
+}
+</script>
+</body>
+</html>

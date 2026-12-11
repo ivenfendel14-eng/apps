@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meine Handschrift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiges Werkzeug, wie ein gutes Schulheft – klar, praktisch, ohne Schnickschnack
+   IDEA: ein Schreibheft mit Lineatur; erst Schönschrift-Übung, dann das fertige Blatt
+   PICTURE: das Schreibfeld mit Hilfslinien bzw. die echte Heftseite als Vorschau
+   COLOUR and TYPE: Papierweiß, Füller-Blau als Leitfarbe, Textmarker-Gelb als Akzent; Figtree
+   LAYOUT: Kopf mit zwei Schritten, darunter das Werkzeug groß; unter 600px alles gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#10131c);--card:light-dark(#fff,#181c28);--ink:light-dark(#141a2b,#e9ecf5);--mut:light-dark(#5d6478,#9aa2b8);--line:light-dark(#dfe3ec,#2a3042);--blue:light-dark(#1f3a93,#8fa8ff);--blueBg:light-dark(#e8edfb,#1d2645);--hi:#ffd84d;--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+textarea,input{-webkit-user-select:text;user-select:text}
+header{padding:20px max(4vw,16px) 0;max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800;letter-spacing:-.02em}
+h1 span{background:linear-gradient(transparent 60%,var(--hi) 60%);padding:0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav a{padding:10px 16px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav a[aria-current]{color:var(--blue);border-color:var(--blue)}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 60px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{font:600 16px Figtree,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);color:light-dark(#fff,#0c1020);border-color:var(--blue)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button:disabled{opacity:.45}
+.learn{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+.prompt{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.big{font-size:52px;font-weight:800;line-height:1;color:var(--blue);min-width:60px}
+.prog{height:8px;background:var(--blueBg);border-radius:9px;overflow:hidden;margin:10px 0 14px}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+#pad{width:100%;height:320px;display:block;border-radius:12px;background:light-dark(#fff,#0d1018);border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:520px;overflow:auto;padding:2px}
+.grid button{padding:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;gap:0;position:relative}
+.grid button svg{width:30px;height:30px}
+.grid button.ok{border-color:var(--blue);background:var(--blueBg)}
+.grid button.cur{outline:3px solid var(--hi)}
+.grid b{font-size:12px;color:var(--mut);line-height:1}
+h2{font-size:20px;margin:0 0 10px}
+.write{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start}
+textarea{width:100%;min-height:240px;font:16px/1.5 Figtree,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;margin-top:12px}
+label output{font-weight:400;color:var(--mut)}
+select,input[type=range]{width:100%;min-height:44px;font:16px Figtree,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+input[type=range]{padding:0;accent-color:var(--blue);border:0;background:none}
+.swatches{display:flex;gap:8px}
+.swatches button{width:44px;padding:0;border-radius:50%}
+.swatches button[aria-pressed=true]{outline:3px solid var(--hi);outline-offset:2px}
+.pages{display:grid;gap:18px;justify-items:center}
+.pages canvas{width:100%;max-width:760px;box-shadow:0 2px 14px rgb(0 0 0/.12);border-radius:4px;background:#fff}
+.side{position:sticky;top:12px}
+.warn{background:light-dark(#fff6d6,#3a3214);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.msg{font-size:14px;color:var(--mut);min-height:22px;margin-top:8px}
+.msg.err{color:var(--red)}
+.empty{text-align:center;padding:50px 20px;color:var(--mut)}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+@media(max-width:900px){.learn,.write{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:600px){#pad{height:240px}.big{font-size:40px}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Meine <span>Handschrift</span></h1>
+  <p class="sub">Erst bringst du der App deine Schrift bei, dann wird jeder Text zu einer handgeschriebenen Seite für GoodNotes.</p>
+  <nav><a href="#lernen" id="tabL">1 · Schrift lernen</a><a href="#schreiben" id="tabS">2 · Text schreiben</a></nav>
+</header>
+<main>
+<section id="vLearn">
+  <div class="learn">
+    <div class="card">
+      <div class="prompt"><div class="big" id="cur">a</div><div><strong id="curInfo">Schreib den Buchstaben ins Feld</strong><div class="hint" id="curSub"></div></div></div>
+      <canvas id="pad" aria-label="Schreibfeld"></canvas>
+      <p class="hint">Schreib einfach irgendwo ins Feld – Größe und Höhe gleicht die App automatisch an, damit später alle Buchstaben auf einer Linie stehen.</p>
+      <div class="prog"><i id="bar"></i></div>
+      <div class="row">
+        <button id="undo">Rückgängig</button><button id="clear">Löschen</button>
+        <button id="skip">Überspringen</button><button id="save" class="pri">Speichern & weiter</button>
+      </div>
+      <div class="msg" id="lmsg"></div>
+    </div>
+    <div class="card">
+      <h2>Alle Zeichen</h2>
+      <label>Proben pro Kleinbuchstabe <select id="nSamp"><option value="1">1 (schnell)</option><option value="2" selected>2 (natürlicher)</option><option value="3">3 (am echtesten)</option></select></label>
+      <p class="hint">Tippe ein Zeichen an, um es (neu) zu schreiben. Umlaute werden aus a/o/u gebaut, falls du sie überspringst.</p>
+      <div class="grid" id="grid"></div>
+      <details><summary>Sicherung</summary>
+        <p class="hint" style="margin-top:4px">Deine Schrift wird auf diesem Gerät gespeichert. Zusätzlich kannst du sie als Datei sichern.</p>
+        <div class="row"><button id="bExp">Schrift sichern</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">Laden<input type="file" id="bImp" accept=".json,application/json" hidden></label><button id="bReset">Alles löschen</button></div>
+      </details>
+      <div class="msg" id="sync"></div>
+    </div>
+  </div>
+</section>
+
+<section id="vWrite" hidden>
+  <div class="write">
+    <div class="card side">
+      <h2>Dein Text</h2>
+      <textarea id="txt" placeholder="Text hier einfügen oder tippen …">Liebe Grüße aus Berlin!
+Das hier ist meine eigene Handschrift, nur dass ich sie nicht selbst schreiben musste. Ein bisschen schief, ein bisschen unordentlich – genau wie echt.</textarea>
+      <label>Papier <select id="paper"><option value="lined">Liniert</option><option value="grid">Kariert</option><option value="blank">Blanko</option><option value="none">Ohne Hintergrund</option></select></label>
+      <label>Schriftgröße <output id="oSize"></output><input type="range" id="size" min="1.6" max="5" step="0.1" value="2.6"></label>
+      <label>Zeilenabstand <output id="oLine"></output><input type="range" id="lineH" min="6" max="14" step="0.5" value="8.5"></label>
+      <label>Wortabstand <output id="oWord"></output><input type="range" id="word" min="0.4" max="3" step="0.1" value="1"></label>
+      <label>Stiftstärke <output id="oPen"></output><input type="range" id="pen" min="0.2" max="0.9" step="0.05" value="0.4"></label>
+      <label>Natürlichkeit <output id="oMess"></output><input type="range" id="mess" min="0" max="1" step="0.05" value="0.5"></label>
+      <label>Farbe</label><div class="swatches" id="sw"></div>
+      <div class="row" style="margin-top:16px"><button class="pri" id="pdf">PDF für GoodNotes</button><button id="png">Als Bilder</button><button id="mix">Neu mischen</button></div>
+      <div class="msg" id="wmsg"></div>
+      <div id="miss"></div>
+      <details><summary>So kommt es in GoodNotes</summary>
+        <p>PDF speichern → in GoodNotes auf <b>+</b> → <b>Importieren</b> → Datei wählen. Du kannst dann direkt darauf weiterschreiben, markieren und Seiten verschieben. Bei „Ohne Hintergrund“ und „Als Bilder“ bekommst du transparente Seiten, die du in GoodNotes als Bild einfügst und mit dem Lasso verschieben und skalieren kannst.</p>
+      </details>
+    </div>
+    <div class="pages" id="pages"></div>
+  </div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const LOWER='abcdefghijklmnopqrstuvwxyzäöüß',UPPER='ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ',DIG='0123456789',PUN='.,!?-:;"\'()/&+=%€@';
+const ALL=[...LOWER,...UPPER,...DIG,...PUN];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let glyphs=store.get('hs_glyphs',{});   // { ch: {s:[{w,st:[[x,y,x,y..]]}], t} }
+let nSamp=store.get('hs_n',2);$('nSamp').value=nSamp;
+
+/* ---------- Sync mit Konto (db) ---------- */
+let db=null,uid=null;const pending=new Map();
+const col=()=>db.collection('data/users/'+uid);
+const keyOf=ch=>'g'+ch.codePointAt(0);
+function setSync(t,err){$('sync').textContent=t;$('sync').className='msg'+(err?' err':'')}
+async function pull(){
+  const res=await col().get();const arr=Array.isArray(res)?res:(res&&res.docs)||[];
+  let changed=0;
+  for(const d of arr){const v=typeof d.data==='function'?d.data():(d.data||d);if(!v||typeof v.ch!=='string'||!Array.isArray(v.s))continue;
+    const loc=glyphs[v.ch];if(!loc||(v.t||0)>(loc.t||0)){glyphs[v.ch]={s:v.s,t:v.t||0};changed++}}
+  for(const ch of Object.keys(glyphs))if(!arr.some(d=>{const v=typeof d.data==='function'?d.data():(d.data||d);return v&&v.ch===ch}))queuePush(ch);
+  if(changed){store.set('hs_glyphs',glyphs);renderGrid();schedule()}
+}
+function queuePush(ch){if(!db)return;clearTimeout(pending.get(ch));pending.set(ch,setTimeout(async()=>{pending.delete(ch);
+  try{const ref=col().doc(keyOf(ch));if(glyphs[ch])await ref.set({ch,s:glyphs[ch].s,t:glyphs[ch].t});else await ref.delete();setSync('In deinem Konto gespeichert ✓')}catch(e){setSync('Nur auf diesem Gerät gespeichert',true)}},600))}
+(async()=>{try{if(!window.claude||!claude.use){setSync('Gespeichert auf diesem Gerät');return}
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(d&&u){db=d;uid=await u.id();setSync('Lade deine Schrift …');await pull();setSync('Mit deinem Konto verbunden ✓')}else setSync('Gespeichert auf diesem Gerät')}catch(e){setSync('Gespeichert auf diesem Gerät')}})();
+let dl=null;(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
+
+/* ---------- Lern-Reihenfolge ---------- */
+function jobs(){const j=[];for(const c of ALL){const n=LOWER.includes(c)&&!'äöüß'.includes(c)?nSamp:1;for(let i=0;i<n;i++)j.push([c,i,n])}return j}
+let J=jobs(),ji=0;
+function firstOpen(){const k=J.findIndex(([c,i])=>!(glyphs[c]&&glyphs[c].s[i]));return k<0?0:k}
+ji=firstOpen();
+
+/* ---------- Schreibfeld ---------- */
+const pad=$('pad'),pctx=pad.getContext('2d');let strokes=[],curS=null,penSeen=false,PW=0,PH=0,dpr=1;
+const G=()=>({xh:PH*0.2,base:PH*0.64});
+function sizePad(){dpr=window.devicePixelRatio||1;PW=pad.clientWidth;PH=pad.clientHeight;pad.width=PW*dpr;pad.height=PH*dpr;drawPad()}
+function drawPad(){const {xh,base}=G();pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,PW,PH);
+  const th=document.documentElement.dataset.theme,dark=th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const lc=dark?'#3a4260':'#c9d1e6';pctx.lineWidth=1;
+  [[base-2*xh,[]],[base-xh,[6,6]],[base,[]],[base+xh,[2,5]]].forEach(([y,d],i)=>{pctx.strokeStyle=i===2?(dark?'#6f7fb5':'#8898c8'):lc;pctx.setLineDash(d);pctx.beginPath();pctx.moveTo(0,y);pctx.lineTo(PW,y);pctx.stroke()});
+  pctx.setLineDash([]);pctx.strokeStyle=dark?'#e9ecf5':'#141a2b';pctx.fillStyle=pctx.strokeStyle;pctx.lineWidth=Math.max(2.5,xh*0.07);pctx.lineCap=pctx.lineJoin='round';
+  for(const s of strokes)canvasStroke(pctx,s.map(p=>p),1)}
+function canvasStroke(c,pts,_){if(pts.length===2){c.beginPath();c.arc(pts[0],pts[1],c.lineWidth/2,0,7);c.fill();return}
+  c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length-2;i+=2){const mx=(pts[i]+pts[i+2])/2,my=(pts[i+1]+pts[i+3])/2;c.quadraticCurveTo(pts[i],pts[i+1],mx,my)}
+  c.lineTo(pts[pts.length-2],pts[pts.length-1]);c.stroke()}
+function pos(e){const r=pad.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+pad.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;if(penSeen&&e.pointerType==='touch')return;
+  e.preventDefault();pad.setPointerCapture(e.pointerId);curS=[...pos(e)];strokes.push(curS);drawPad()});
+pad.addEventListener('pointermove',e=>{if(!curS)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs){const [x,y]=pos(ev),n=curS.length;if(Math.hypot(x-curS[n-2],y-curS[n-1])>1.2)curS.push(x,y)}drawPad()});
+const end=()=>{curS=null};pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+
+function rdp(p,eps){if(p.length<=4)return p;const n=p.length/2,keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
+  while(st.length){const [a,b]=st.pop();let md=0,mi=-1;const ax=p[a*2],ay=p[a*2+1],bx=p[b*2],by=p[b*2+1],L=Math.hypot(bx-ax,by-ay)||1e-9;
+    for(let i=a+1;i<b;i++){const d=Math.abs((bx-ax)*(ay-p[i*2+1])-(ax-p[i*2])*(by-ay))/L;if(d>md){md=d;mi=i}}
+    if(md>eps){keep[mi]=1;st.push([a,mi],[mi,b])}}
+  const o=[];for(let i=0;i<n;i++)if(keep[i])o.push(p[i*2],p[i*2+1]);return o}
+function capture(){const {xh,base}=G();let mn=1e9,mx=-1e9;
+  const st=strokes.map(s=>{const q=[];for(let i=0;i<s.length;i+=2){const x=s[i]/xh,y=(s[i+1]-base)/xh;q.push(x,y);mn=Math.min(mn,x);mx=Math.max(mx,x)}return q});
+  const w=Math.max(0.15,mx-mn);
+  return{w:+w.toFixed(3),st:st.map(q=>rdp(q.map((v,i)=>i%2?v:v-mn),0.012).map(v=>+v.toFixed(3)))}}
+
+function showJob(){if(ji>=J.length)ji=J.length-1;const [c,i,n]=J[ji];strokes=[];drawPad();
+  $('cur').textContent=c;$('curInfo').textContent=n>1?`Schreib „${c}“ – Probe ${i+1} von ${n}`:`Schreib „${c}“`;
+  $('curSub').textContent=n>1&&i>0?'Ruhig etwas anders als vorher – so wirkt der Text später echter.':'äöüÄÖÜ'.includes(c)?'Optional – sonst baut die App den Umlaut aus dem Grundbuchstaben.':'';
+  const done=J.filter(([c,i])=>glyphs[c]&&glyphs[c].s[i]).length;$('bar').style.width=(done/J.length*100)+'%';
+  $('lmsg').textContent=`${done} von ${J.length} geschafft`;$('lmsg').className='msg';renderGrid()}
+function next(){const k=J.findIndex(([c,i],idx)=>idx>ji&&!(glyphs[c]&&glyphs[c].s[i]));
+  if(k>=0)ji=k;else{const k2=firstOpen();if(J.every(([c,i])=>glyphs[c]&&glyphs[c].s[i])){showJob();$('lmsg').textContent='Fertig! Alle Zeichen gelernt – weiter zu „Text schreiben“.';return}ji=k2}showJob()}
+$('save').onclick=()=>{if(!strokes.length){$('lmsg').textContent='Erst etwas ins Feld schreiben.';$('lmsg').className='msg err';return}
+  const [c,i]=J[ji];const g=glyphs[c]||(glyphs[c]={s:[],t:0});g.s[i]=capture();g.s=Array.from(g.s,x=>x||g.s.find(Boolean));g.t=Date.now();
+  store.set('hs_glyphs',glyphs);queuePush(c);schedule();next()};
+$('skip').onclick=()=>{ji=(ji+1)%J.length;showJob()};
+$('undo').onclick=()=>{strokes.pop();drawPad()};$('clear').onclick=()=>{strokes=[];drawPad()};
+$('nSamp').onchange=e=>{nSamp=+e.target.value;store.set('hs_n',nSamp);J=jobs();ji=firstOpen();showJob()};
+
+function svgOf(g){if(!g)return'';const pad_=.3,w=g.w+pad_*2;
+  const d=g.st.map(q=>q.length===2?`M${q[0]+pad_} ${q[1]}h.01`:'M'+q.map((v,i)=>i%2?v:v+pad_).join(' ').replace(/(\S+ \S+) /g,'$1L')).join('');
+  return `<svg viewBox="0 -2.4 ${Math.max(w,1.6)} 3.6" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width=".14" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function renderGrid(){const cc=J[ji]&&J[ji][0];
+  $('grid').innerHTML=ALL.map(c=>{const g=glyphs[c];const ok=g&&g.s.length;
+    return `<button data-c="${ALL.indexOf(c)}" class="${ok?'ok':''} ${c===cc?'cur':''}" aria-label="Zeichen ${c==='"'?'Anführungszeichen':c}">${ok?svgOf(norm(g.s[0],c)):''}<b>${c.replace('&','&amp;').replace('<','&lt;').replace('"','&quot;')}</b></button>`}).join('')}
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=ALL[+b.dataset.c];ji=J.findIndex(j=>j[0]===c);showJob();
+  if(innerWidth<900)pad.scrollIntoView({behavior:'smooth',block:'center'})};
+
+/* ---------- Sicherung ---------- */
+async function save(blob,name,msgEl){if(!dl){try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});msgEl.textContent='Gespeichert: '+name;msgEl.className='msg';return true}}catch(e){if(e&&e.name==='AbortError'){msgEl.textContent='Speichern abgebrochen.';msgEl.className='msg err';return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();msgEl.textContent='Gespeichert: '+name;msgEl.className='msg';return true}
+  try{await dl.save({filename:name,data:blob});msgEl.textContent='Gespeichert: '+name;msgEl.className='msg';return true}catch(e){msgEl.textContent='Speichern abgebrochen.';msgEl.className='msg err';return false}}
+$('bExp').onclick=()=>save(new Blob([JSON.stringify({v:1,glyphs})],{type:'application/json'}),'meine-handschrift.json',$('sync'));
+$('bImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.glyphs)throw 0;
+  for(const [c,g] of Object.entries(o.glyphs)){if(typeof c==='string'&&g&&Array.isArray(g.s)){glyphs[c]={s:g.s,t:Date.now()};queuePush(c)}}
+  store.set('hs_glyphs',glyphs);ji=firstOpen();showJob();schedule();setSync('Schrift geladen ✓')}catch(_){setSync('Die Datei konnte nicht gelesen werden.',true)}};
+let resetArm=0;$('bReset').onclick=()=>{if(Date.now()-resetArm>4000){resetArm=Date.now();$('bReset').textContent='Wirklich? Nochmal tippen';return}
+  const old=Object.keys(glyphs);glyphs={};store.set('hs_glyphs',glyphs);old.forEach(queuePush);$('bReset').textContent='Alles löschen';ji=0;showJob();schedule()};
+
+/* ---------- Text setzen ---------- */
+const COLORS=[['#1f3a93','Blau'],['#16181d','Schwarz'],['#0b5d4b','Grün'],['#a3221b','Rot'],['#5b2a86','Lila']];
+let S=Object.assign({paper:'lined',size:2.6,lineH:8.5,pen:0.4,mess:0.5,color:'#1f3a93',seed:7,word:1,text:null},store.get('hs_set',{}));
+if(S.text!=null)$('txt').value=S.text;
+$('sw').innerHTML=COLORS.map(([c,n])=>`<button style="background:${c}" aria-label="${n}" data-c="${c}"></button>`).join('');
+function syncUI(){for(const k of['paper','size','lineH','pen','mess','word'])$(k).value=S[k];$('oWord').textContent=Math.round(S.word*100)+' %';$('oSize').textContent=S.size+' mm';$('oLine').textContent=S.lineH+' mm';
+  $('oPen').textContent=S.pen+' mm';$('oMess').textContent=Math.round(S.mess*100)+' %';
+  for(const b of $('sw').children)b.setAttribute('aria-pressed',b.dataset.c===S.color)}
+syncUI();
+for(const k of['paper','size','lineH','pen','mess','word'])$(k).addEventListener('input',e=>{S[k]=k==='paper'?e.target.value:+e.target.value;syncUI();schedule()});
+$('sw').onclick=e=>{const b=e.target.closest('button');if(b){S.color=b.dataset.c;syncUI();schedule()}};
+$('txt').addEventListener('input',schedule);$('mix').onclick=()=>{S.seed=(S.seed*9301+49297)%233280;schedule()};
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const UML={'ä':'a','ö':'o','ü':'u','Ä':'A','Ö':'O','Ü':'U'};
+/* Jedes Zeichen wird auf eine feste Höhe gebracht – egal wo es beim Lernen ins Feld geschrieben wurde.
+   Werte in x-Höhen: 0 = Grundlinie, -1 = Mittellinie, -2 = Oberlinie, +0.85 = Unterlänge */
+const BOX={},SHIFT={};const box=(s,t,b)=>{for(const c of s)BOX[c]=[t,b]};
+box('acemnorsuvwxz',-1,0);box('bdfhkl',-2,0);box('t',-1.65,0);box('i',-1.6,0);box('j',-1.6,0.85);box('gpqy',-1,0.85);box('äöü',-1.6,0);
+box('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ß!?&%€@',-2,0);box('ÄÖÜ',-2.5,0);box('()',-2.1,0.4);box('/',-2.05,0.15);
+Object.assign(SHIFT,{'.':['b',0],',':['t',-0.2],':':['b',0],';':['b',0.4],'-':['c',-0.6],'+':['c',-0.8],'=':['c',-0.8],'"':['t',-2],"'":['t',-2]});
+const NC=new WeakMap();
+function norm(g,ch){if(!g)return g;const hit=NC.get(g);if(hit&&hit.ch===ch)return hit.v;
+  let t=1e9,b=-1e9;for(const q of g.st)for(let i=1;i<q.length;i+=2){t=Math.min(t,q[i]);b=Math.max(b,q[i])}
+  let k=1,dy=0;
+  if(BOX[ch]&&b-t>0.05){const [tt,tb]=BOX[ch];k=Math.min(2.5,Math.max(0.4,(tb-tt)/(b-t)));dy=tt-t*k}
+  else if(SHIFT[ch]){const [m,v]=SHIFT[ch];dy=m==='b'?v-b:m==='t'?v-t:v-(t+b)/2}
+  else if(b>t)dy=-b; // unbekanntes Zeichen: auf die Grundlinie stellen
+  const v={w:g.w*k,st:g.st.map(q=>q.map((n,i)=>i%2?n*k+dy:n*k))};NC.set(g,{ch,v});return v}
+function pick(ch,r,miss){let g=glyphs[ch];
+  if(g&&g.s.length)return norm(g.s[Math.floor(r()*g.s.length)],ch);
+  if(UML[ch]){const bc=glyphs[UML[ch]]?UML[ch]:UML[ch].toLowerCase(),b=glyphs[bc];if(b&&b.s.length){const s=norm(b.s[Math.floor(r()*b.s.length)],bc),y=bc===bc.toUpperCase()?-2.35:-1.4;
+    return{w:s.w,st:[...s.st,[s.w*0.3,y],[s.w*0.72,y]]}}}
+  const alt=ch===ch.toLowerCase()?ch.toUpperCase():ch.toLowerCase();g=glyphs[alt];if(alt!==ch&&g&&g.s.length)return norm(g.s[Math.floor(r()*g.s.length)],alt);
+  miss.add(ch);return null}
+const PAGE={w:210,h:297,l:20,r:15,t:18,b:15};
+function layout(){const r=rng(S.seed),miss=new Set(),m=S.mess,xh=S.size;
+  let text=$('txt').value.replace(/[„“”«»]/g,'"').replace(/[‚‘’`´]/g,"'").replace(/[–—]/g,'-').replace(/\t/g,'    ').replace(/\r/g,'');
+  if(!(glyphs['ß']&&glyphs['ß'].s.length))text=text.replace(/ß/g,'ss');
+  const pages=[[]];let line=0,x=PAGE.l,lineDy=0;const maxX=PAGE.w-PAGE.r,lines=Math.floor((PAGE.h-PAGE.t-PAGE.b)/S.lineH)-1;
+  const base=()=>PAGE.t+S.lineH*(line+1)+lineDy;
+  const nl=()=>{line++;if(line>=lines){line=0;pages.push([])}x=PAGE.l+(r()-.5)*1.2*m;lineDy=(r()-.5)*0.5*m};
+  const sp=xh*(0.12+(r()-.5)*0.04*m);
+  for(const para of text.split('\n')){
+    for(const word of para.split(' ')){
+      if(!word){x+=xh*0.7*S.word;continue}
+      const items=[];let w=0;
+      for(const ch of word){const g=pick(ch,r,miss);const k=xh*(1+(r()-.5)*0.1*m);
+        if(!g){w+=xh*0.6;continue}
+        items.push({g,dx:w,k,rot:(r()-.5)*0.07*m,dy:(r()-.5)*0.14*m*xh});w+=g.w*k+xh*(0.14+(r()-.5)*0.1*m)}
+      if(x>PAGE.l+2&&x+w>maxX)nl();
+      if(w>maxX-PAGE.l){for(const it of items){if(x+it.g.w*it.k>maxX)nl();pages[pages.length-1].push({...it,x,y:base()});x+=it.g.w*it.k+sp}}
+      else{const pg=pages[pages.length-1],y0=base(),tilt=(r()-.5)*0.012*m;for(const it of items)pg.push({...it,x:x+it.dx,y:y0+it.dx*tilt});x+=w}
+      x+=xh*(0.75+(r()-.5)*0.3*m)*S.word}
+    nl()}
+  while(pages.length>1&&!pages[pages.length-1].length)pages.pop();
+  return{pages,miss}}
+function each(it,fn){const c=Math.cos(it.rot),s=Math.sin(it.rot);
+  for(const q of it.g.st){const o=new Array(q.length);for(let i=0;i<q.length;i+=2){const gx=q[i]*it.k,gy=q[i+1]*it.k;o[i]=it.x+gx*c-gy*s;o[i+1]=it.y+it.dy+gx*s+gy*c}fn(o)}}
+function paperLines(fn){if(S.paper==='lined'){for(let y=PAGE.t+S.lineH;y<PAGE.h-PAGE.b+0.1;y+=S.lineH)fn(0,y,PAGE.w,y,'#a9c3e8',0.2);fn(PAGE.l-4,0,PAGE.l-4,PAGE.h,'#e8a0a0',0.25)}
+  else if(S.paper==='grid'){for(let y=0;y<=PAGE.h;y+=5)fn(0,y,PAGE.w,y,'#c4d3ea',0.15);for(let x=0;x<=PAGE.w;x+=5)fn(x,0,x,PAGE.h,'#c4d3ea',0.15)}}
+function drawCanvas(cv,page,scale,transparent){const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);
+  c.clearRect(0,0,PAGE.w,PAGE.h);if(!transparent&&S.paper!=='none'){c.fillStyle='#fff';c.fillRect(0,0,PAGE.w,PAGE.h)}
+  if(!transparent)paperLines((x1,y1,x2,y2,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()});
+  c.strokeStyle=c.fillStyle=S.color;c.lineWidth=S.pen;c.lineCap=c.lineJoin='round';for(const it of page)each(it,o=>canvasStroke(c,o))}
+
+let timer=0,last=null;function schedule(){clearTimeout(timer);timer=setTimeout(render,180)}
+function render(){S.text=$('txt').value;store.set('hs_set',S);if($('vWrite').hidden)return;
+  const has=Object.values(glyphs).some(g=>g.s&&g.s.length);
+  if(!has){$('pages').innerHTML='<div class="card empty">Noch keine Schrift gelernt.<br><a href="#lernen">Zuerst Schritt 1 machen →</a></div>';$('miss').innerHTML='';return}
+  last=layout();const box=$('pages');box.innerHTML='';const w=Math.min(box.clientWidth||700,760),d=window.devicePixelRatio||1,sc=w/PAGE.w*d;
+  for(const pg of last.pages){const cv=document.createElement('canvas');cv.width=Math.round(PAGE.w*sc);cv.height=Math.round(PAGE.h*sc);cv.style.aspectRatio='210/297';
+    cv.setAttribute('aria-label','Vorschau Seite');box.appendChild(cv);drawCanvas(cv,pg,sc,false)}
+  const ms=[...last.miss];$('miss').innerHTML='';if(ms.length){const dv=document.createElement('div');dv.className='warn';
+    dv.textContent=`Diese Zeichen fehlen noch und bleiben leer: ${ms.join(' ')} – du kannst sie in Schritt 1 nachtragen.`;$('miss').appendChild(dv)}
+  $('wmsg').textContent=`${last.pages.length} ${last.pages.length===1?'Seite':'Seiten'}`;$('wmsg').className='msg'}
+
+$('pdf').onclick=async()=>{if(!last)render();if(!last)return;const msg=$('wmsg');
+  if(!window.jspdf){msg.textContent='PDF-Werkzeug lädt noch, gleich nochmal tippen.';msg.className='msg err';return}
+  const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  last.pages.forEach((pg,pi)=>{if(pi)doc.addPage();
+    paperLines((x1,y1,x2,y2,col,w)=>{doc.setDrawColor(...hex(col));doc.setLineWidth(w);doc.line(x1,y1,x2,y2)});
+    doc.setDrawColor(...hex(S.color));doc.setFillColor(...hex(S.color));doc.setLineWidth(S.pen);doc.setLineCap('round');doc.setLineJoin('round');
+    for(const it of pg)each(it,o=>{if(o.length===2){doc.circle(o[0],o[1],S.pen/2,'F');return}
+      const seg=[];for(let i=2;i<o.length;i+=2)seg.push([o[i]-o[i-2],o[i+1]-o[i-1]]);doc.lines(seg,o[0],o[1],[1,1],'S',false)})});
+  await save(doc.output('blob'),'handschrift.pdf',msg)};
+$('png').onclick=async()=>{if(!last)render();if(!last)return;const sc=200/25.4;let i=0;
+  for(const pg of last.pages){i++;const cv=document.createElement('canvas');cv.width=Math.round(PAGE.w*sc);cv.height=Math.round(PAGE.h*sc);
+    drawCanvas(cv,pg,sc,true);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    if(!await save(blob,`handschrift-seite-${i}.png`,$('wmsg')))break}};
+
+/* ---------- Navigation ---------- */
+function route(){const w=location.hash==='#schreiben';$('vLearn').hidden=w;$('vWrite').hidden=!w;
+  $('tabL').toggleAttribute('aria-current',!w);$('tabS').toggleAttribute('aria-current',w);
+  if(w)render();else requestAnimationFrame(sizePad)}
+addEventListener('hashchange',route);
+let lastW=0;const ro=new ResizeObserver(()=>{if(!$('vLearn').hidden){sizePad();return}const w=$('pages').clientWidth;if(Math.abs(w-lastW)>2){lastW=w;schedule()}});ro.observe($('pad'));ro.observe($('pages'));
+if(!location.hash)location.hash=Object.keys(glyphs).length>20?'#schreiben':'#lernen';
+route();showJob();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanfter Wecker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, morgendlich, freundlich
+   IDEA: ein Sonnenaufgang, der langsam heller wird, wie die Sounds vor dem Wecker
+   PICTURE: Morgenhimmel mit aufgehender Sonne, Hügeln und Vögeln hinter der großen Uhr
+   COLOUR and TYPE: Nachtblau, Morgenrot, Sonnengelb; Sora für Zeiten, DM Sans für Text
+   LAYOUT: Uhr oben, darunter Wecker-Liste, Editor als Blatt von unten */
+:root{color-scheme:dark;--bg:#14162b;--panel:#1f2242;--panel2:#272b52;--ink:#f7efe6;--mute:#aaa7c8;--sun:#ffc25c;--peach:#ff9a76;--line:#343867}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h2{font:600 22px/1.2 Sora,sans-serif;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;background:var(--panel2);font-weight:700}
+.btn.sun{background:var(--sun);color:#2a1d05}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.danger{background:transparent;color:#ff8f8f;border:1px solid #6b3346}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:flex-start;padding:28px max(5vw,18px) 0;overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero>div{position:relative}
+.now{font:300 clamp(64px,17vw,112px)/1 Sora,sans-serif;letter-spacing:-.02em}
+.date{color:#e3dcf0;font-size:17px;margin-top:6px}
+.next{margin-top:14px;display:inline-block;background:rgba(20,22,43,.55);backdrop-filter:blur(6px);padding:8px 14px;border-radius:14px;font-size:15px;max-width:100%}
+.sunrise{animation:rise 6s ease-out both}
+@keyframes rise{from{transform:translateY(30px)}to{transform:none}}
+</style>
+<header class="hero">
+  <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#191b3a"/><stop offset=".45" stop-color="#4a3a72"/>
+        <stop offset=".75" stop-color="#e5807a"/><stop offset="1" stop-color="#ffc98a"/>
+      </linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="400" height="220" fill="url(#sky)"/>
+    <g class="sunrise"><circle cx="300" cy="185" r="95" fill="url(#glow)"/><circle cx="300" cy="188" r="40" fill="#ffd27a"/><circle cx="294" cy="182" r="30" fill="#ffe3a6" opacity=".55"/></g>
+    <path d="M0 175 Q60 150 120 168 T250 165 T400 160 V220 H0Z" fill="#2b2650"/>
+    <path d="M0 195 Q90 170 180 190 T400 182 V220 H0Z" fill="#1b1c3b"/>
+    <path d="M0 210 Q120 196 260 208 T400 204 V220 H0Z" fill="#14162b"/>
+    <g fill="none" stroke="#1b1c3b" stroke-width="1.6" stroke-linecap="round">
+      <path d="M232 118 q5-5 9 0 q4-5 9 0"/><path d="M256 104 q4-4 7 0 q3-4 7 0"/><path d="M218 98 q3-3 6 0 q3-3 6 0"/>
+    </g>
+  </svg>
+  <div>
+    <div class="now" id="now">--:--</div>
+    <div class="date" id="date"></div>
+    <div class="next" id="next">Kein Wecker aktiv</div>
+  </div>
+</header>
+
+<style>
+.band{padding:22px max(5vw,16px) 40px;max-width:760px;margin:0 auto}
+.arm,.pre{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:18px}
+.arm p,.pre p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.arm.ok{border-color:#3f6b55;background:#1c2b30}
+.pre{background:linear-gradient(90deg,#3a2c55,#5a3b55);border-color:#7a5a7a}
+.pre b{font-size:17px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 14px;flex-wrap:wrap}
+.card{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:20px;padding:16px 18px;margin-bottom:12px;width:100%;text-align:left;border:1px solid transparent}
+.card:hover{border-color:var(--line)}
+.card.off{opacity:.55}
+.card .t{font:500 38px/1 Sora,sans-serif;white-space:nowrap}
+.card .info{flex:1}
+.card .l{font-weight:700}
+.card .s{color:var(--mute);font-size:14px}
+.card .s em{font-style:normal;color:var(--sun)}
+.sw{width:56px;height:32px;border-radius:99px;background:#3a3d63;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--sun)}
+.sw[aria-checked=true]::after{transform:translateX(24px)}
+.empty{color:var(--mute);text-align:center;padding:26px;border:1px dashed var(--line);border-radius:20px}
+.vol{display:flex;align-items:center;gap:14px;margin-top:22px;background:var(--panel);border-radius:20px;padding:14px 18px}
+.vol input{flex:1;accent-color:var(--sun);height:44px}
+.hint{color:var(--mute);font-size:14px;margin-top:18px}
+</style>
+<main class="band">
+  <div class="arm" id="arm">
+    <div><b id="armT">Wecker ist noch nicht scharf</b><p id="armP">Tippe einmal auf „Aktivieren“, damit der Browser Töne abspielen darf.</p></div>
+    <button class="btn sun" id="armBtn">Aktivieren</button>
+  </div>
+  <div class="pre" id="pre" hidden>
+    <div><b id="preT">Vogelgezwitscher läuft</b><p id="preP"></p></div>
+    <button class="btn" id="preOff">Schon wach – ausschalten</button>
+  </div>
+  <div class="head"><h2>Deine Wecker</h2><button class="btn sun" id="add">+ Neuer Wecker</button></div>
+  <div id="list"></div>
+  <label class="vol">Lautstärke <input type="range" id="vol" min="0.1" max="1" step="0.05"></label>
+  <p class="hint">So klappt’s: Seite offen lassen, Handy ans Ladekabel, Ton an und Stumm-Schalter aus. Die Natur-Sounds starten leise und werden bis zur Weckzeit langsam lauter – dann kommt ein sanfter Gong dazu. Ist die Seite geschlossen, kann der Browser nicht wecken.</p>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(8,9,20,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet[hidden],.ring[hidden]{display:none}
+.panel{background:var(--panel);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:22px max(4vw,18px) 26px}
+.panel h3{font:600 15px/1.3 "DM Sans";color:var(--mute);margin:22px 0 10px}
+.tin{font:300 56px/1 Sora,sans-serif;background:var(--panel2);color:var(--ink);border:0;border-radius:18px;padding:10px 16px;width:100%;text-align:center}
+.lin{font-size:16px;width:100%;background:var(--panel2);color:var(--ink);border:0;border-radius:14px;padding:12px 14px;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-width:48px;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--panel2);font-weight:700}
+.chip[aria-pressed=true]{background:var(--sun);color:#2a1d05}
+.leadn{width:84px;text-align:center}
+.snd{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:16px;padding:10px 10px 10px 14px;margin-bottom:8px;border:2px solid transparent}
+.snd.sel{border-color:var(--sun)}
+.snd .pick{flex:1;text-align:left;min-height:44px}
+.snd .pick small{display:block;color:var(--mute);font-size:13px}
+.play{min-height:44px;padding:8px 14px;border-radius:12px;background:#383c6a;font-size:14px;font-weight:700;white-space:nowrap}
+.play.on{background:var(--peach);color:#2a1205}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.acts .grow{flex:1}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="edT">
+    <h2 id="edT">Neuer Wecker</h2>
+    <h3>Weckzeit</h3>
+    <input type="time" class="tin" id="edTime" value="07:00">
+    <h3>Name</h3>
+    <input class="lin" id="edLabel" placeholder="z. B. Schule" maxlength="40">
+    <h3>Wiederholen (nichts gewählt = einmalig)</h3>
+    <div class="chips" id="edDays"></div>
+    <h3>Sounds starten … Minuten vorher</h3>
+    <div class="chips" id="edLead"></div>
+    <h3>Natur-Sound</h3>
+    <div id="edSnd"></div>
+    <div class="acts">
+      <button class="btn sun grow" id="edSave">Speichern</button>
+      <button class="btn" id="edTest">Testen (10 Sek.)</button>
+      <button class="btn ghost" id="edCancel">Abbrechen</button>
+      <button class="btn danger" id="edDel">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.ring{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 85%,#ffd27a 0,#ff9a76 25%,#5a3b72 60%,#191b3a 100%)}
+.ring .rt{font:300 clamp(72px,22vw,140px)/1 Sora,sans-serif}
+.ring .rl{font-size:20px;font-weight:700}
+.ring .rs{color:#f2e6f5}
+.ring .acts{justify-content:center}
+.ring .btn{min-width:150px;font-size:18px;min-height:56px}
+.pulse{animation:p 2.4s ease-in-out infinite}
+@keyframes p{50%{transform:scale(1.04)}}
+</style>
+<div class="ring" id="ring" hidden role="alertdialog" aria-labelledby="rT">
+  <div class="rt pulse" id="rT">06:30</div>
+  <div class="rl" id="rL">Guten Morgen</div>
+  <div class="rs" id="rS"></div>
+  <div class="acts">
+    <button class="btn" id="snooze">Schlummern 5 Min.</button>
+    <button class="btn sun" id="dismiss">Aus</button>
+  </div>
+</div>
+
+<script>
+{
+const SOUNDS=[
+ {id:'wald',n:'Vogelgezwitscher im Wald',d:'Amsel, Meise und Fink, leises Blätterrauschen'},
+ {id:'wiese',n:'Morgen auf der Wiese',d:'Vereinzelte Vögel und sanfter Wind'},
+ {id:'bach',n:'Plätschernder Bach',d:'Fließendes Wasser mit Vögeln'},
+ {id:'regen',n:'Sanfter Regen',d:'Gleichmäßiges Prasseln mit Tropfen'},
+ {id:'meer',n:'Meeresrauschen',d:'Langsame Wellen am Strand'}];
+const LEADS=[5,10,15,20,30];
+const DAYS=[[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let alarms=store.get('wk-alarms',[
+ {id:'a1',time:'06:30',label:'Schule',days:[1,2,3,4,5],lead:15,sound:'wald',on:true},
+ {id:'a2',time:'09:30',label:'Wochenende',days:[6,0],lead:20,sound:'bach',on:false}]);
+let handled=store.get('wk-handled',[]);
+let vol=store.get('wk-vol',0.9);
+const save=()=>store.set('wk-alarms',alarms);
+const sndName=id=>(SOUNDS.find(s=>s.id===id)||SOUNDS[0]).n;
+const pad=n=>String(n).padStart(2,'0');
+
+/* ---------- Audio ---------- */
+let ctx=null,master=null;const bufs={};
+let keep=null;
+function silentWav(){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return'data:audio/wav;base64,'+btoa(s)}
+function unlock(){/* iPhone: Ton auch bei Stumm-Schalter + Audio freischalten (muss in einem Tipp passieren) */
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!keep){keep=new Audio(silentWav());keep.loop=true;keep.setAttribute('playsinline','');keep.volume=0.01}keep.play().catch(()=>{})}catch(e){}
+ try{const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0)}catch(e){}}
+function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C();master=ctx.createGain();master.gain.value=vol;const c=ctx.createDynamicsCompressor();c.threshold.value=-18;c.ratio.value=4;const boost=ctx.createGain();boost.gain.value=2.2;master.connect(c).connect(boost).connect(ctx.destination)}
+ if(ctx.state!=='running'){ctx.resume().catch(()=>{})}unlock();return ctx}
+document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ac()},{passive:true});
+document.addEventListener('touchend',()=>{if(ctx&&ctx.state!=='running')ac()},{passive:true});
+function noiseBuf(type){const len=ctx.sampleRate*4,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);let l=0,b0=0,b1=0,b2=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;
+  if(type==='brown'){l=(l+0.02*w)/1.02;d[i]=l*3.5}
+  else if(type==='pink'){b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;d[i]=(b0+b1+b2+w*.1848)*.15}
+  else d[i]=w*.5}return b}
+function noiseSrc(type){const s=ctx.createBufferSource();s.buffer=bufs[type]||(bufs[type]=noiseBuf(type));s.loop=true;return s}
+function lfo(param,f,depth,base){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=depth;param.value=base;o.connect(g).connect(param);o.start();return o}
+function tone(out,t,f0,f1,d,v,pan){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.015,d/3));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);
+ if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p).connect(out)}else g.connect(out);o.start(t);o.stop(t+d+.03)}
+function bird(out,v){const t=ctx.currentTime+.05,pan=Math.random()*1.6-.8,k=Math.floor(Math.random()*4),r=.85+Math.random()*.3;let x=t;
+ if(k===0){for(let i=0;i<3;i++){tone(out,x,5200*r,4900*r,.07,v,pan);tone(out,x+.12,4000*r,3600*r,.14,v,pan);x+=.34}}
+ else if(k===1){const n=4+Math.floor(Math.random()*4);for(let i=0;i<n;i++){const f=(1700+Math.random()*1300)*r;tone(out,x,f,f*(Math.random()<.5?1.25:.8),.12+Math.random()*.14,v*.9,pan);x+=.17+Math.random()*.1}}
+ else if(k===2){const n=8+Math.floor(Math.random()*6);for(let i=0;i<n;i++){const f=(3800+i*60)*r;tone(out,x,f,f*1.35,.045,v*.7,pan);x+=.065}tone(out,x+.05,5200*r,2600*r,.22,v,pan)}
+ else{const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){tone(out,x,3000*r,6000*r,.05,v*.8,pan);x+=.2+Math.random()*.25}}}
+function scene(id,out){const nodes=[],timers=[];let alive=true;const add=n=>(nodes.push(n),n);
+ const bed=(type,ft,f,q,g)=>{const s=add(noiseSrc(type)),fl=ctx.createBiquadFilter(),gg=ctx.createGain();fl.type=ft;fl.frequency.value=f;fl.Q.value=q;gg.gain.value=g;s.connect(fl).connect(gg).connect(out);s.start();return{fl,gg}};
+ const loop=(fn,min,max)=>{const step=()=>{if(!alive)return;fn();timers.push(setTimeout(step,min+Math.random()*(max-min)))};timers.push(setTimeout(step,Math.random()*min))};
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ if(id==='wald'){bed('brown','lowpass',500,.5,.25);const w=bed('pink','bandpass',900,.4,.05);add(lfo(w.gg.gain,.07,.03,.05));loop(()=>bird(out,.2),900,3200);loop(()=>bird(out,.12),2500,6000)}
+ else if(id==='wiese'){const w=bed('brown','lowpass',450,.6,.3);add(lfo(w.fl.frequency,.05,250,450));add(lfo(w.gg.gain,.09,.15,.3));loop(()=>bird(out,.18),2500,7000)}
+ else if(id==='bach'){bed('pink','lowpass',700,.5,.22);const a=bed('white','bandpass',1400,1.2,.08);add(lfo(a.fl.frequency,.9,500,1400));add(lfo(a.gg.gain,1.7,.05,.08));const b=bed('white','bandpass',2800,1.5,.05);add(lfo(b.fl.frequency,1.3,900,2800));
+  loop(()=>{const f=rnd(500,1100);tone(out,ctx.currentTime+.02,f,f*1.8,.05,rnd(.02,.05),rnd(-.6,.6))},120,500);loop(()=>bird(out,.15),3000,8000)}
+ else if(id==='regen'){bed('pink','highpass',500,.5,.32);bed('brown','lowpass',300,.5,.25);loop(()=>{const f=rnd(2000,4500);tone(out,ctx.currentTime+.02,f,f*1.6,.025,rnd(.02,.07),rnd(-.9,.9))},30,220)}
+ else if(id==='meer'){const w=bed('brown','lowpass',600,.5,.4);add(lfo(w.gg.gain,.11,.32,.4));add(lfo(w.fl.frequency,.11,350,700));const f=bed('pink','highpass',1500,.5,.06);add(lfo(f.gg.gain,.11,.06,.06))}
+ return()=>{alive=false;timers.forEach(clearTimeout);nodes.forEach(n=>{try{n.stop()}catch(e){}})}}
+function startNature(sound,from,to,secs){ac();const g=ctx.createGain(),t=ctx.currentTime;g.connect(master);g.gain.setValueAtTime(Math.max(from,.0001),t);g.gain.linearRampToValueAtTime(to,t+Math.max(secs,.1));
+ const stop=scene(sound,g);return{g,stop(){const n=ctx.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+.6);setTimeout(()=>{stop();g.disconnect()},700)}}}
+function bell(t,f,v){[1,2.01,2.76,5.4].forEach((m,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v/(i+1.5),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+2.2/(i*.6+1));o.connect(g).connect(master);o.start(t);o.stop(t+2.6)})}
+function chime(){let alive=true,n=0,tm;const run=()=>{if(!alive)return;const t=ctx.currentTime+.05,v=Math.min(.55,.12+n*.04);[523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(t+i*.28,f,v));n++;tm=setTimeout(run,3200)};run();return()=>{alive=false;clearTimeout(tm)}}
+
+/* ---------- Wecker-Logik ---------- */
+let cur=null,snooze=null,testTm=null,wake=null;
+function nextOcc(a,from){const[h,m]=a.time.split(':').map(Number);for(let d=0;d<8;d++){const t=new Date(from);t.setDate(t.getDate()+d);t.setHours(h,m,0,0);if(t.getTime()<from)continue;if(a.days.length&&!a.days.includes(t.getDay()))continue;return t.getTime()}return null}
+function stopAll(){if(cur){cur.nat&&cur.nat.stop();cur.bell&&cur.bell()}cur=null;clearTimeout(testTm);$('pre').hidden=true;$('ring').hidden=true}
+function startPre(a,T,key,leadMs){stopAll();const frac=Math.max(0,1-(T-Date.now())/leadMs);cur={key,a,T,phase:'pre',nat:startNature(a.sound,.03+frac*.85,.9,(T-Date.now())/1000)};updPre()}
+function ring(a,key){if(cur&&cur.key===key&&cur.phase==='ring')return;
+ if(!(cur&&cur.key===key&&cur.nat)){stopAll();cur={key,a,nat:startNature(a.sound,.5,1,5)}}
+ else{const g=cur.nat.g.gain,n=ctx.currentTime;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(1,n+3)}
+ cur.phase='ring';cur.bell=chime();$('pre').hidden=true;
+ const d=new Date();$('rT').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('rL').textContent=a.label||'Guten Morgen';$('rS').textContent=sndName(a.sound);$('ring').hidden=false}
+function markDone(){if(!cur||cur.test)return;handled.push(cur.key);handled=handled.slice(-50);store.set('wk-handled',handled);
+ const a=alarms.find(x=>x.id===cur.a.id);if(a&&!a.days.length&&!cur.key.startsWith('snz')){a.on=false;save()}}
+$('dismiss').onclick=()=>{markDone();stopAll();render()};
+$('snooze').onclick=()=>{const a=cur&&cur.a,test=cur&&cur.test;markDone();stopAll();if(a&&!test){const at=Date.now()+5*60000;snooze={a,at,key:'snz@'+at}}render()};
+$('preOff').onclick=()=>{markDone();stopAll();render()};
+function updPre(){if(!cur||cur.phase!=='pre')return;const left=Math.max(0,cur.T-Date.now()),m=Math.floor(left/60000),s=Math.floor(left/1000)%60;
+ $('preT').textContent=sndName(cur.a.sound)+' läuft';$('preP').textContent=(cur.a.label?cur.a.label+' · ':'')+'Wecker klingelt in '+m+':'+pad(s)+' Min.';$('pre').hidden=false}
+function tick(){const now=Date.now(),d=new Date(now);
+ $('now').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+ $('date').textContent=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+ if(snooze&&now>=snooze.at){const s=snooze;snooze=null;ring(s.a,s.key)}
+ for(const a of alarms){if(!a.on)continue;const T=nextOcc(a,now-60000);if(T==null)continue;const key=a.id+'@'+T;
+  if(handled.includes(key)||(cur&&cur.key===key&&cur.phase==='ring'))continue;
+  if(cur&&cur.key!==key&&cur.phase==='ring')continue;
+  if(now>=T)ring(a,key);else if(now>=T-a.lead*60000&&!(cur&&cur.key===key))startPre(a,T,key,a.lead*60000)}
+ updPre();updNext()}
+function updNext(){const now=Date.now();let best=null;for(const a of alarms){if(!a.on)continue;const T=nextOcc(a,now);if(T&&(!best||T<best.T))best={a,T}}
+ if(snooze){$('next').textContent='Schlummern bis '+new Date(snooze.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return}
+ if(!best){$('next').textContent='Kein Wecker aktiv';return}
+ const diff=best.T-now,h=Math.floor(diff/3600000),m=Math.floor(diff/60000)%60,t=new Date(best.T),p=new Date(best.T-best.a.lead*60000);
+ $('next').textContent='Nächster Wecker '+t.toLocaleDateString('de-DE',{weekday:'short'})+' '+pad(t.getHours())+':'+pad(t.getMinutes())+' · in '+(h?h+' Std. ':'')+m+' Min. · Sounds ab '+pad(p.getHours())+':'+pad(p.getMinutes())}
+
+/* ---------- Aktivieren ---------- */
+async function lock(){try{if('wakeLock' in navigator){wake=await navigator.wakeLock.request('screen');return true}}catch(e){}return false}
+$('armBtn').onclick=async()=>{ac();const t=ctx.currentTime;[0,.35,.7].forEach(d=>tone(master,t+.1+d,3200,5200,.09,.35,0));const ok=await lock();
+ setTimeout(()=>{const run=ctx.state==='running';$('arm').classList.toggle('ok',run);
+  $('armT').textContent=run?'Wecker ist scharf – hast du 3 Piepser gehört?':'Ton ist noch blockiert';
+  $('armP').textContent=run?(ok?'Der Bildschirm bleibt an. Lass die Seite einfach offen.':'Lass die Seite offen und stell die automatische Bildschirmsperre aus.')+' Nichts gehört? Lautstärke-Tasten hochdrücken und Stumm-Schalter aus.':'Tippe nochmal auf „Aktivieren“. Klappt’s immer noch nicht, öffne die Seite in Safari.';
+  $('armBtn').textContent=run?'Nochmal testen':'Aktivieren'},400)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wake){lock()}});
+
+/* ---------- Liste ---------- */
+function daysText(d){if(!d.length)return'Einmalig';if(d.length===7)return'Jeden Tag';const s=[...d].sort().join();if(s==='1,2,3,4,5')return'Mo–Fr';if(s==='0,6')return'Wochenende';return DAYS.filter(x=>d.includes(x[0])).map(x=>x[1]).join(', ')}
+function render(){const L=[...alarms].sort((a,b)=>a.time.localeCompare(b.time));
+ $('list').innerHTML=L.length?L.map(a=>`<div class="card${a.on?'':' off'}" data-id="${esc(a.id)}"><button class="info" data-edit="${esc(a.id)}" style="text-align:left;display:flex;gap:14px;align-items:center;flex:1;min-height:44px"><span class="t">${esc(a.time)}</span><span><span class="l">${esc(a.label||'Wecker')}</span> <span class="s">· ${esc(daysText(a.days))}</span><br><span class="s"><em>${a.lead} Min. vorher:</em> ${esc(sndName(a.sound))}</span></span></button><button class="sw" role="switch" aria-label="Wecker an oder aus" aria-checked="${a.on}" data-tog="${esc(a.id)}"></button></div>`).join('')
+ :'<div class="empty">Noch kein Wecker. Tippe auf „+ Neuer Wecker“.</div>';updNext()}
+$('list').onclick=e=>{const t=e.target.closest('[data-tog]');if(t){const a=alarms.find(x=>x.id===t.dataset.tog);a.on=!a.on;save();render();return}
+ const ed=e.target.closest('[data-edit]');if(ed)openEd(alarms.find(x=>x.id===ed.dataset.edit))};
+$('vol').value=vol;$('vol').oninput=e=>{vol=+e.target.value;store.set('wk-vol',vol);if(master)master.gain.value=vol};
+
+/* ---------- Editor ---------- */
+let ed=null,prev=null;
+function stopPrev(){if(prev){prev.n.stop();clearTimeout(prev.tm);prev=null}document.querySelectorAll('.play.on').forEach(b=>{b.classList.remove('on');b.textContent='Anhören'})}
+function drawEd(){
+ $('edDays').innerHTML=DAYS.map(([v,n])=>`<button class="chip" data-day="${v}" aria-pressed="${ed.days.includes(v)}">${n}</button>`).join('');
+ $('edLead').innerHTML=LEADS.map(v=>`<button class="chip" data-lead="${v}" aria-pressed="${ed.lead===v}">${v}</button>`).join('')+`<input type="number" class="lin leadn" id="edLeadN" min="1" max="60" value="${ed.lead}" aria-label="Eigene Minuten">`;
+ $('edSnd').innerHTML=SOUNDS.map(s=>`<div class="snd${ed.sound===s.id?' sel':''}"><button class="pick" data-snd="${s.id}" role="radio" aria-checked="${ed.sound===s.id}"><b>${s.n}</b><small>${s.d}</small></button><button class="play" data-play="${s.id}">Anhören</button></div>`).join('')}
+function openEd(a){stopPrev();ed=a?JSON.parse(JSON.stringify(a)):{id:'a'+Date.now(),time:'07:00',label:'',days:[1,2,3,4,5],lead:10,sound:'wald',on:true,isNew:true};
+ $('edT').textContent=a?'Wecker bearbeiten':'Neuer Wecker';$('edTime').value=ed.time;$('edLabel').value=ed.label;$('edDel').hidden=!a;drawEd();$('sheet').hidden=false;$('edTime').focus()}
+function closeEd(){stopPrev();$('sheet').hidden=true;ed=null}
+$('add').onclick=()=>openEd(null);
+$('edCancel').onclick=closeEd;
+$('sheet').onclick=e=>{if(e.target.id==='sheet')closeEd()};
+$('edDays').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const v=+b.dataset.day;ed.days=ed.days.includes(v)?ed.days.filter(x=>x!==v):[...ed.days,v];b.setAttribute('aria-pressed',ed.days.includes(v))};
+$('edLead').onclick=e=>{const b=e.target.closest('[data-lead]');if(!b)return;ed.lead=+b.dataset.lead;drawEd()};
+$('edLead').oninput=e=>{if(e.target.id!=='edLeadN')return;const v=Math.round(+e.target.value);if(v>=1&&v<=60){ed.lead=v;document.querySelectorAll('[data-lead]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lead===v))}};
+$('edSnd').onclick=e=>{const p=e.target.closest('[data-play]');
+ if(p){const on=p.classList.contains('on');stopPrev();if(on)return;ac();p.classList.add('on');p.textContent='Stopp';prev={n:startNature(p.dataset.play,.05,.85,2),tm:setTimeout(stopPrev,15000)};return}
+ const s=e.target.closest('[data-snd]');if(s){ed.sound=s.dataset.snd;document.querySelectorAll('.snd').forEach(r=>{const b=r.querySelector('[data-snd]'),sel=b.dataset.snd===ed.sound;r.classList.toggle('sel',sel);b.setAttribute('aria-checked',sel)})}};
+function readEd(){ed.time=$('edTime').value||'07:00';ed.label=$('edLabel').value.trim();return ed}
+$('edSave').onclick=()=>{readEd();const isNew=ed.isNew;delete ed.isNew;ed.on=true;if(isNew)alarms.push(ed);else alarms=alarms.map(x=>x.id===ed.id?ed:x);save();closeEd();render()};
+$('edDel').onclick=()=>{alarms=alarms.filter(x=>x.id!==ed.id);save();closeEd();render()};
+$('edTest').onclick=()=>{const a={...readEd()};closeEd();stopAll();ac();const T=Date.now()+10000;
+ cur={key:'test',a,T,phase:'pre',test:true,nat:startNature(a.sound,.03,.9,10)};updPre();testTm=setTimeout(()=>{if(cur&&cur.key==='test')ring(a,'test')},10000)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeEd()});
+
+render();tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>

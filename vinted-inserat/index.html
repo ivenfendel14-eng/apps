@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vinted Inserat-Generator</title>
+<style>
+  :root{--bg:#f6f7f5;--card:#fff;--ink:#16211c;--mute:#5d6b64;--line:#dfe4e1;--acc:#09827e;--acc2:#e6f4f3;--r:14px}
+  @media (prefers-color-scheme:dark){:root{--bg:#101513;--card:#18201d;--ink:#e9efec;--mute:#9aa9a2;--line:#2a3531;--acc:#2fb6b0;--acc2:#16302e}}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:1.45rem;margin:4px 0 2px}
+  .sub{color:var(--mute);margin:0 0 18px;font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+  label{display:block;font-size:.82rem;font-weight:600;color:var(--mute);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+  textarea{min-height:64px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .seg button{flex:1;min-width:90px;padding:9px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+  .go{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:700;font-size:1.02rem;cursor:pointer}
+  .go:disabled{opacity:.6}
+  .out h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+  .out .txt{white-space:pre-wrap;word-break:break-word}
+  .copy{border:1px solid var(--line);background:var(--acc2);color:var(--acc);border-radius:999px;padding:5px 12px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0}
+  .tags span{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;font-size:.88rem}
+  .hint{font-size:.85rem;color:var(--mute);margin-top:8px}
+  .err{color:#c0392b;font-size:.9rem;margin-top:10px}
+  .count{font-weight:400;text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Inserat-Generator</h1>
+  <p class="sub">Ein paar Stichworte rein – Titel, Beschreibung und Hashtags für Vinted raus.</p>
+
+  <form class="card" id="f">
+    <label for="artikel">Was ist es?</label>
+    <input id="artikel" placeholder="z. B. Tech Fleece Hoodie" required>
+    <div class="row">
+      <div><label for="marke">Marke</label><input id="marke" placeholder="Nike"></div>
+      <div><label for="groesse">Größe</label><input id="groesse" placeholder="M"></div>
+    </div>
+    <div class="row">
+      <div><label for="farbe">Farbe</label><input id="farbe" placeholder="Schwarz"></div>
+      <div><label for="zustand">Zustand</label>
+        <select id="zustand">
+          <option>Neu mit Etikett</option><option>Neu ohne Etikett</option>
+          <option selected>Sehr gut</option><option>Gut</option><option>Zufriedenstellend</option>
+        </select></div>
+    </div>
+    <label for="details">Details (Passform, Material, Maße, Mängel …)</label>
+    <textarea id="details" placeholder="fällt normal aus, kaum getragen, kleiner Fleck am Ärmel"></textarea>
+    <label>Stil</label>
+    <div class="seg" id="stil">
+      <button type="button" data-v="locker" aria-pressed="true">Locker</button>
+      <button type="button" data-v="seriös" aria-pressed="false">Seriös</button>
+      <button type="button" data-v="kurz" aria-pressed="false">Kurz &amp; knapp</button>
+    </div>
+    <button class="go" id="go" type="submit">Inserat erstellen</button>
+    <div class="hint" id="modeHint"></div>
+    <div class="err" id="err" hidden></div>
+  </form>
+
+  <section id="out" hidden>
+    <div class="card out"><h2>Titel <span class="count" id="tc"></span><button class="copy" data-c="titel">Kopieren</button></h2><div class="txt" id="titel"></div></div>
+    <div class="card out"><h2>Beschreibung <button class="copy" data-c="beschreibung">Kopieren</button></h2><div class="txt" id="beschreibung"></div></div>
+    <div class="card out"><h2>Hashtags <button class="copy" data-c="tagsRaw">Kopieren</button></h2><div class="tags" id="tags"></div><div id="tagsRaw" hidden></div></div>
+    <div class="card out"><h2>Alles zusammen <button class="copy" data-c="alles">Kopieren</button></h2><div class="hint">Beschreibung + Hashtags in einem – direkt ins Vinted-Feld einfügen.</div><div id="alles" hidden></div></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let stil = "locker", sample = null;
+
+document.querySelectorAll("#stil button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#stil button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  stil = b.dataset.v;
+});
+
+$("modeHint").textContent = "Ohne KI: Vorlage wird genutzt.";
+(async () => {
+  try { sample = window.claude ? await window.claude.use("sample") : null; } catch { sample = null; }
+  $("modeHint").textContent = sample ? "Mit Claude-KI – beim ersten Mal wirst du kurz um Erlaubnis gefragt." : "Ohne KI: Vorlage wird genutzt.";
+})();
+
+function daten() {
+  return {
+    artikel: $("artikel").value.trim(), marke: $("marke").value.trim(), groesse: $("groesse").value.trim(),
+    farbe: $("farbe").value.trim(), zustand: $("zustand").value, details: $("details").value.trim(), stil
+  };
+}
+
+const slug = s => s.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]/g,"");
+
+function vorlage(d) {
+  const titel = [d.marke, d.artikel, d.farbe, d.groesse && "Gr. " + d.groesse].filter(Boolean).join(" ");
+  const kopf = d.stil === "seriös" ? `Verkaufe ${d.marke ? d.marke + " " : ""}${d.artikel}.`
+             : d.stil === "kurz" ? `${d.marke ? d.marke + " " : ""}${d.artikel}`
+             : `Hey! 👋 Ich verkaufe hier ${d.marke ? "meinen " + d.marke + " " : "meinen "}${d.artikel}.`;
+  const zeilen = [kopf, ""];
+  if (d.groesse) zeilen.push(`📏 Größe: ${d.groesse}`);
+  if (d.farbe) zeilen.push(`🎨 Farbe: ${d.farbe}`);
+  zeilen.push(`✨ Zustand: ${d.zustand}`);
+  if (d.details) zeilen.push("", d.details.charAt(0).toUpperCase() + d.details.slice(1));
+  zeilen.push("", "📦 Schneller Versand innerhalb von 1–2 Tagen.", "💬 Fragen gerne per Nachricht. Bei mehreren Artikeln gibt's Rabatt!");
+  const tags = [...new Set([d.marke, d.artikel.split(" ").pop(), d.marke && d.artikel && d.marke + d.artikel.split(" ")[0], "streetwear", "vintage", "y2k", "outfit"]
+    .filter(Boolean).map(slug).filter(Boolean))].slice(0, 7);
+  return { titel, beschreibung: zeilen.join("\n"), hashtags: tags };
+}
+
+async function mitKI(d) {
+  const prompt = `Du schreibst Verkaufsinserate für Vinted (Deutschland) für einen jungen Reseller.
+Artikel: ${d.artikel}
+Marke: ${d.marke || "-"}
+Größe: ${d.groesse || "-"}
+Farbe: ${d.farbe || "-"}
+Zustand (Vinted-Stufe): ${d.zustand}
+Details/Mängel: ${d.details || "-"}
+Stil: ${d.stil} (locker = freundlich mit ein paar Emojis, seriös = sachlich ohne Emojis, kurz = maximal 4 Zeilen)
+
+Regeln: Nur Fakten aus den Angaben verwenden, nichts erfinden (kein Material, keine Maße, keine Echtheitsgarantie, wenn nicht angegeben). Mängel ehrlich nennen. Titel max. 60 Zeichen, mit Marke, Artikel, Farbe, Größe, gut für die Vinted-Suche. Beschreibung auf Deutsch, mit Zeilenumbrüchen, am Ende ein kurzer Satz zu schnellem Versand und Bundle-Rabatt. 5–8 Hashtags ohne # und ohne Leerzeichen, klein geschrieben, die Leute wirklich suchen.
+
+Antworte NUR mit JSON: {"titel": "...", "beschreibung": "...", "hashtags": ["...", "..."]}`;
+  const r = await sample(prompt, { modelTier: "quick" });
+  const m = r.text.match(/\{[\s\S]*\}/);
+  const j = JSON.parse(m ? m[0] : r.text);
+  if (!j.titel || !j.beschreibung) throw new Error("leer");
+  j.hashtags = (j.hashtags || []).map(t => String(t).replace(/^#/, "").replace(/\s+/g, "")).filter(Boolean);
+  return j;
+}
+
+function zeige(r) {
+  $("titel").textContent = r.titel;
+  $("tc").textContent = `(${r.titel.length} Zeichen)`;
+  $("beschreibung").textContent = r.beschreibung;
+  const tags = r.hashtags.map(t => "#" + t);
+  $("tags").innerHTML = "";
+  tags.forEach(t => { const s = document.createElement("span"); s.textContent = t; $("tags").appendChild(s); });
+  $("tagsRaw").textContent = tags.join(" ");
+  $("alles").textContent = r.beschreibung + "\n\n" + tags.join(" ");
+  $("out").hidden = false;
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  const d = daten();
+  if (!d.artikel) return;
+  $("err").hidden = true;
+  const btn = $("go");
+  if (sample) {
+    btn.disabled = true; btn.textContent = "Claude schreibt …";
+    try { zeige(await mitKI(d)); }
+    catch (x) {
+      if (x && x.code === "not_granted") sample = null;
+      $("err").textContent = x && x.code === "rate_limited" ? "Kurz zu viele Anfragen – hier erstmal die Vorlage." : "KI gerade nicht erreichbar – hier die Vorlage.";
+      $("err").hidden = false;
+      zeige(vorlage(d));
+    }
+    btn.disabled = false; btn.textContent = "Inserat erstellen";
+  } else {
+    zeige(vorlage(d));
+  }
+};
+
+document.querySelectorAll(".copy").forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.c).textContent); b.textContent = "Kopiert ✓"; }
+  catch { b.textContent = "Lang drücken & kopieren"; }
+  setTimeout(() => b.textContent = "Kopieren", 1600);
+});
+</script>
+</body>
+</html>
