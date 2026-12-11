@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raumprobe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, direkt, wie ein guter Einrichtungsladen ohne Verkäufer
+   IDEA: ein Musterzimmer – dein Foto ist die Bühne, Möbel sind Aufkleber zum Anprobieren
+   PICTURE: dein Zimmer groß, darunter/daneben das Werkzeugbrett
+   COLOUR and TYPE: Pflaume-Anthrazit #221a30, Koralle #ff5a36, weißer Grund; Familjen Grotesk + Inter
+   LAYOUT: Bühne links, Werkzeug rechts; unter 900px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#131118);--ink:light-dark(#1c1824,#f2eff6);--mut:light-dark(#6c6676,#a9a2b4);--pan:light-dark(#f4f2f7,#1e1b25);--line:light-dark(#e2dee8,#332e3d);--acc:#ff5a36;--stage:light-dark(#e9e6ef,#0c0b10);--hd:#221a30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--pan);font-weight:600;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:focus-visible,.tab:focus-visible,.sw button:focus-visible,.tile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);border-color:transparent;color:#fff}
+.btn svg{width:18px;height:18px;flex:none}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--hd);color:#fff;padding:18px max(3vw,14px) 16px}
+.hin{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,44px)}
+header p{margin:4px 0 0;color:#d9d2e6;font-size:16px}
+@media(max-width:600px){header{padding:12px 14px}#demo{font-size:12px;left:14px;top:14px}}
+</style>
+<header><div class="hin">
+  <div><h1>Raumprobe</h1><p>Probier dein Zimmer um, bevor du einen Cent ausgibst.</p></div>
+</div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 8px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);border-radius:14px;display:grid;place-items:center;padding:10px;position:relative;min-height:240px}
+#cv{display:block;max-width:100%;max-height:66vh;width:auto;height:auto;border-radius:6px;touch-action:none;box-shadow:0 10px 30px rgba(20,10,30,.18);cursor:grab}
+#cv.brush{cursor:crosshair}
+.hint{font-size:13px;color:var(--mut);margin:8px 2px 0;min-height:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bar .grow{flex:1 1 auto}
+#demo{position:absolute;left:18px;top:18px;background:rgba(34,26,48,.86);color:#fff;font-size:13px;padding:5px 10px;border-radius:8px}
+.drop{outline:3px dashed var(--acc);outline-offset:-8px}
+</style>
+<main class="app">
+<section>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="10" height="10" aria-label="Dein Zimmer"></canvas>
+    <div id="demo">Beispielzimmer – lade unten dein eigenes Foto hoch</div>
+  </div>
+  <p class="hint" id="hint"></p>
+  <div class="bar">
+    <label class="btn pri grow" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v3h16v-3M12 4v11M7 9l5-5 5 5"/></svg>Foto hochladen</label>
+    <input type="file" id="file" accept="image/*" hidden>
+    <button class="btn" id="undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Zurück</button>
+    <button class="btn" id="before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg>Vorher (halten)</button>
+    <button class="btn" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg>Bild speichern</button>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--pan);border-radius:14px;padding:14px;align-self:start}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px}
+.tab{min-height:44px;border:0;border-radius:9px;background:none;font-weight:600;font-size:13px;padding:0 2px;cursor:pointer;color:var(--mut)}
+.tab[aria-selected=true]{background:var(--hd);color:#fff}
+@media(max-width:420px){.tab{font-size:12.5px}}
+textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.45 Inter,sans-serif;background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.ex button{min-height:36px;padding:0 12px;border-radius:99px;border:1px dashed var(--line);background:none;cursor:pointer;font-size:13px}
+.seen{font-size:14px;margin:10px 0}
+.drafts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:900px) and (min-width:601px){.drafts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dr{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.dr img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--stage)}
+.dr div{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.dr h3{font-size:16px}
+.dr small{font-size:13px;color:var(--mut);line-height:1.35;flex:1}
+.dr .wl{display:flex;align-items:center;gap:6px;font-size:13px}
+.dr .wl i{width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.dr .btn{min-height:40px;font-size:14px;padding:0 8px}
+.dr.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.pane h2{font-size:22px;margin:4px 0 8px}
+.pane p{margin:0 0 10px;font-size:15px}
+.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.tile{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 4px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:500}
+.tile svg{width:100%;height:54px}
+.tile:hover{border-color:var(--acc)}
+.sl{margin:6px 0}
+.sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+.sl output{color:var(--mut);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:0}
+.sw{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc)}
+.sw .cust{position:relative;overflow:hidden;background:conic-gradient(#ff5a36,#e0c36a,#7d8a6a,#3f5a7a,#6b4b7a,#ff5a36)}
+.sw .cust input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.row .btn{flex:1 1 auto;font-size:14px;padding:0 10px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}
+.seg button[aria-pressed=true]{background:var(--hd);color:#fff;border-color:var(--hd)}
+.ph{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+.ph b{font-family:"Familjen Grotesk",sans-serif;font-size:22px}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.walls{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:6px 0 10px}
+.walls button{min-height:44px;border-radius:10px;border:2px solid transparent;display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--bg);cursor:pointer;font-size:13px;text-align:left}
+.walls i{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.walls button[aria-pressed=true]{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tip{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.tip p{margin:0 0 8px;font-size:15px}
+.tip .row{margin:0}
+.switch{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--acc)}
+.link{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;padding:8px 0;min-height:44px}
+</style>
+<aside class="panel">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="ideen" aria-selected="true">Entwürfe</button>
+    <button class="tab" role="tab" data-tab="moebel" aria-selected="false">Möbel</button>
+    <button class="tab" role="tab" data-tab="entfernen" aria-selected="false">Radieren</button>
+    <button class="tab" role="tab" data-tab="farbe" aria-selected="false">Wand</button>
+    <button class="tab" role="tab" data-tab="tipps" aria-selected="false">Tipps</button>
+  </div>
+
+  <div class="pane" id="pane-ideen">
+    <h2>Beschreib deinen Vibe</h2>
+    <label for="vibe" class="mut" style="font-size:14px">Stil, Farben, Stimmung, was rein soll – in deinen Worten.</label>
+    <textarea id="vibe" placeholder="z. B. gemütlich, viel Holz, warmes Licht, Pflanzen, eher dunkel"></textarea>
+    <div class="ex" id="ex"></div>
+    <div class="row" style="margin-top:0"><button class="btn pri" id="gen">Entwürfe machen</button><button class="btn" id="more">Andere Ideen</button></div>
+    <p class="seen" id="seen"></p>
+    <div class="drafts" id="drafts"></div>
+    <p class="mut" style="font-size:13px;margin-top:10px">„Übernehmen“ ersetzt die Möbel im Bild – mit „Zurück“ holst du den alten Stand wieder. Danach kannst du alles einzeln verschieben und ändern.</p>
+  </div>
+
+  <div class="pane" id="pane-moebel" hidden>
+    <div id="props" hidden>
+      <div class="ph"><b id="p-name">–</b><span class="mut">ausgewählt</span></div>
+      <div class="sw" id="p-cols"></div>
+      <div class="sl"><label for="p-wp">Größe <output></output></label><input type="range" id="p-wp" data-k="wp" min="2" max="150" step=".5"></div>
+      <div class="sl"><label for="p-r">Drehung <output></output></label><input type="range" id="p-r" data-k="r" min="-180" max="180" step="1"></div>
+      <div class="sl"><label for="p-sk">Perspektive <output></output></label><input type="range" id="p-sk" data-k="sk" min="-40" max="40" step="1"></div>
+      <div class="sl"><label for="p-sy">Höhe <output></output></label><input type="range" id="p-sy" data-k="sy" min="40" max="180" step="1"></div>
+      <div class="sl"><label for="p-b">Helligkeit <output></output></label><input type="range" id="p-b" data-k="b" min="35" max="150" step="1"></div>
+      <div class="sl"><label for="p-wm">Lichtfarbe (kalt ↔ warm) <output></output></label><input type="range" id="p-wm" data-k="wm" min="-100" max="100" step="1"></div>
+      <div class="sl"><label for="p-op">Deckkraft <output></output></label><input type="range" id="p-op" data-k="op" min="20" max="100" step="1"></div>
+      <div class="sl" id="gl-row"><label for="p-gl">Leuchten <output></output></label><input type="range" id="p-gl" data-k="gl" min="0" max="100" step="1"></div>
+      <div class="row">
+        <button class="btn" id="b-auto">Licht anpassen</button>
+        <button class="btn" id="b-flip">Spiegeln</button>
+        <button class="btn" id="b-sh">Schatten an</button>
+        <button class="btn" id="b-dup">Kopieren</button>
+        <button class="btn" id="b-front">Nach vorn</button>
+        <button class="btn" id="b-back">Nach hinten</button>
+        <button class="btn" id="b-del" style="color:var(--acc)">Löschen</button>
+      </div>
+      <hr>
+    </div>
+    <h2>Hinzufügen</h2>
+    <p class="mut">Antippen = ins Bild setzen. Im Bild ziehen zum Verschieben, der runde Griff dreht und skaliert, mit zwei Fingern geht beides auch.</p>
+    <div class="cat" id="cat"></div>
+  </div>
+
+  <div class="pane" id="pane-entfernen" hidden>
+    <h2>Sachen wegmachen</h2>
+    <p>Male über das, was weg soll. Beim Loslassen wird die Stelle nur mit den Pixeln drumherum aufgefüllt – keine KI denkt sich was aus, der Rest deines Fotos bleibt 1:1.</p>
+    <div class="sl"><label for="ebs">Pinselgröße <output></output></label><input type="range" id="ebs" min="6" max="120" value="40"></div>
+    <p class="mut">Klappt am besten bei Wand und Boden. Lieber mehrere kleine Striche als einen riesigen. Nicht gut geworden? „Zurück“ drücken.</p>
+  </div>
+
+  <div class="pane" id="pane-farbe" hidden>
+    <h2>Wandfarbe testen</h2>
+    <div class="seg" id="pmode">
+      <button class="btn" data-m="fill" aria-pressed="true">Füllen</button>
+      <button class="btn" data-m="brush" aria-pressed="false">Pinsel</button>
+      <button class="btn" data-m="rub" aria-pressed="false">Radierer</button>
+    </div>
+    <p class="mut" id="pm-hint">Tippe auf eine Wand – sie wird bis zu den Kanten eingefärbt. Licht und Schatten aus deinem Foto bleiben erhalten.</p>
+    <div class="walls" id="walls"></div>
+    <div class="sl" id="tol-row"><label for="tol">Toleranz <output></output></label><input type="range" id="tol" min="8" max="90" value="34"></div>
+    <div class="sl" id="pbs-row" hidden><label for="pbs">Pinselgröße <output></output></label><input type="range" id="pbs" min="6" max="160" value="50"></div>
+    <div class="sl"><label for="cover">Deckkraft <output></output></label><input type="range" id="cover" min="0" max="70" value="25"></div>
+    <button class="btn" id="clearpaint" style="width:100%">Alle Wandfarbe entfernen</button>
+  </div>
+
+  <div class="pane" id="pane-tipps" hidden>
+    <h2>Einrichtungs-Tipps</h2>
+    <p class="mut">Werden direkt auf deinem Gerät aus Helligkeit und Farben deines Fotos berechnet.</p>
+    <label class="switch"><input type="checkbox" id="tipson" checked>Tipps anzeigen</label>
+    <div id="tipwrap">
+      <div class="chips" id="vibes"></div>
+      <div id="tips"></div>
+      <button class="link" id="undismiss" hidden></button>
+    </div>
+    <p class="mut" id="tipsoff" hidden>Tipps sind ausgeschaltet.</p>
+  </div>
+</aside>
+</main>
+
+<style>
+.about{max-width:1240px;margin:0 auto;padding:20px max(3vw,12px) 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.about h3{font-size:19px;margin-bottom:6px}
+.about p{margin:0;font-size:15px;color:var(--mut);max-width:60ch}
+#dlg{position:fixed;inset:0;background:rgba(15,10,22,.78);display:grid;place-items:center;padding:16px;z-index:9}
+#dlg[hidden]{display:none}
+.dbox{background:var(--bg);border-radius:14px;padding:14px;max-width:min(980px,100%);max-height:100%;overflow:auto}
+.dbox img{display:block;max-width:100%;max-height:62vh;margin:0 auto 10px;border-radius:8px}
+.dbox p{margin:6px 0 10px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:min(92vw,520px);z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+</style>
+<section class="about">
+  <div><h3>Echt statt KI-verbogen</h3><p>Dein Foto wird nicht neu generiert. Möbel werden draufgesetzt, Wandfarbe übernimmt das Licht deines Fotos, und beim Entfernen werden nur Nachbarpixel benutzt.</p></div>
+  <div><h3>Privat</h3><p>Alles läuft in deinem Browser. Nichts wird hochgeladen oder gespeichert – zum Behalten auf „Bild speichern“ tippen.</p></div>
+</section>
+
+<div id="dlg" role="dialog" aria-modal="true" aria-label="Bild speichern" hidden>
+  <div class="dbox">
+    <div class="seg" id="outmode" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button class="btn" data-o="after" aria-pressed="true">Nur Nachher</button>
+      <button class="btn" data-o="both" aria-pressed="false">Vorher + Nachher</button>
+    </div>
+    <img id="outimg" alt="Dein umgestaltetes Zimmer">
+    <p><b>Zum Speichern:</b> Bild gedrückt halten (Handy) oder Rechtsklick → „Bild speichern unter …“.</p>
+    <button class="btn pri" id="dlgclose" style="width:100%">Fertig</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const cv=$('#cv'), ctx=cv.getContext('2d');
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const clone=c=>{const n=mk(c.width,c.height);n.getContext('2d').drawImage(c,0,0);return n};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hx=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
+const toH=a=>'#'+a.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');
+const L=(h,a)=>toH(hx(h).map(v=>v+(255-v)*a)), D=(h,a)=>toH(hx(h).map(v=>v*(1-a)));
+const G=(id,a,b,h)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${h?1:0}" y2="${h?0:1}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+/* ---------- Möbel-Katalog (selbst gezeichnete Vektoren) ---------- */
+const ITEMS={
+bed:{n:'Bett',w:400,h:230,k:'floor',f:.42,c:'#7d8a6a',svg:(c,i)=>`<defs>${G(i+'a',L(c,.15),D(c,.05))}${G(i+'b',L(c,.8),L(c,.55))}</defs>
+<rect x="22" y="14" width="356" height="130" rx="16" fill="url(#${i}a)"/><rect x="40" y="30" width="320" height="96" rx="10" fill="none" stroke="${D(c,.15)}" stroke-width="3"/>
+<rect x="24" y="196" width="14" height="30" rx="3" fill="${D(c,.55)}"/><rect x="362" y="196" width="14" height="30" rx="3" fill="${D(c,.55)}"/>
+<rect x="8" y="150" width="384" height="54" rx="10" fill="${D(c,.25)}"/><rect x="16" y="116" width="368" height="44" rx="12" fill="#f4f2ee"/>
+<rect x="52" y="86" width="122" height="48" rx="20" fill="#fff" stroke="#e1ddd6" stroke-width="2"/><rect x="226" y="86" width="122" height="48" rx="20" fill="#fff" stroke="#e1ddd6" stroke-width="2"/>
+<path d="M12 132 Q200 116 388 132 L392 186 Q200 202 8 186Z" fill="url(#${i}b)"/><path d="M28 146 Q200 132 372 146" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none"/>`},
+sofa:{n:'Sofa',w:420,h:210,k:'floor',f:.4,c:'#3f5a7a',svg:(c,i)=>`<defs>${G(i+'a',L(c,.12),D(c,.1))}</defs>
+<rect x="40" y="18" width="340" height="110" rx="26" fill="url(#${i}a)"/><path d="M210 28V120" stroke="${D(c,.22)}" stroke-width="3"/>
+<rect x="44" y="102" width="332" height="58" rx="14" fill="${L(c,.08)}"/><path d="M210 106v50" stroke="${D(c,.2)}" stroke-width="3"/>
+<rect x="6" y="64" width="68" height="114" rx="28" fill="${D(c,.04)}"/><rect x="346" y="64" width="68" height="114" rx="28" fill="${D(c,.04)}"/>
+<rect x="18" y="150" width="384" height="34" rx="12" fill="${D(c,.22)}"/><rect x="40" y="182" width="12" height="24" rx="3" fill="#3a2a1e"/><rect x="368" y="182" width="12" height="24" rx="3" fill="#3a2a1e"/>`},
+armchair:{n:'Sessel',w:230,h:220,k:'floor',f:.2,c:'#9aa3ad',svg:(c,i)=>`<defs>${G(i+'a',L(c,.12),D(c,.1))}</defs>
+<rect x="34" y="14" width="162" height="114" rx="26" fill="url(#${i}a)"/><rect x="38" y="98" width="154" height="56" rx="14" fill="${L(c,.08)}"/>
+<rect x="6" y="62" width="58" height="110" rx="26" fill="${D(c,.04)}"/><rect x="166" y="62" width="58" height="110" rx="26" fill="${D(c,.04)}"/>
+<rect x="14" y="146" width="202" height="34" rx="12" fill="${D(c,.22)}"/><rect x="30" y="178" width="10" height="38" rx="3" fill="#3a2a1e"/><rect x="190" y="178" width="10" height="38" rx="3" fill="#3a2a1e"/>`},
+desk:{n:'Schreibtisch',w:360,h:210,k:'floor',f:.34,c:'#c9a27a',svg:(c,i)=>`<rect x="0" y="60" width="360" height="16" rx="3" fill="${L(c,.12)}"/><rect x="0" y="74" width="360" height="10" fill="${D(c,.22)}"/>
+<rect x="14" y="84" width="12" height="122" fill="${D(c,.35)}"/><rect x="26" y="84" width="6" height="122" fill="${D(c,.5)}"/>
+<rect x="240" y="84" width="106" height="122" rx="3" fill="${c}"/><rect x="246" y="92" width="94" height="34" rx="3" fill="${L(c,.06)}" stroke="${D(c,.2)}"/><rect x="246" y="132" width="94" height="34" rx="3" fill="${L(c,.06)}" stroke="${D(c,.2)}"/><rect x="246" y="172" width="94" height="28" rx="3" fill="${L(c,.06)}" stroke="${D(c,.2)}"/>
+<rect x="280" y="106" width="26" height="5" rx="2" fill="${D(c,.5)}"/><rect x="280" y="146" width="26" height="5" rx="2" fill="${D(c,.5)}"/><rect x="280" y="183" width="26" height="5" rx="2" fill="${D(c,.5)}"/>`},
+gchair:{n:'Gaming-Stuhl',w:170,h:300,k:'floor',f:.13,c:'#3a3a40',svg:(c,i)=>`<defs>${G(i+'a',L(c,.18),D(c,.15),1)}</defs>
+<rect x="35" y="0" width="100" height="162" rx="40" fill="url(#${i}a)"/><rect x="62" y="22" width="46" height="118" rx="20" fill="${L(c,.14)}"/>
+<rect x="40" y="16" width="9" height="132" rx="4" fill="#ff5a36"/><rect x="121" y="16" width="9" height="132" rx="4" fill="#ff5a36"/>
+<rect x="22" y="150" width="126" height="40" rx="16" fill="${D(c,.08)}"/><rect x="6" y="116" width="26" height="10" rx="4" fill="#222"/><rect x="16" y="124" width="8" height="36" fill="#222"/><rect x="138" y="116" width="26" height="10" rx="4" fill="#222"/><rect x="146" y="124" width="8" height="36" fill="#222"/>
+<rect x="79" y="188" width="12" height="54" fill="#333"/><path d="M85 242 20 268M85 242 150 268M85 242 85 282M85 242 45 288M85 242 125 288" stroke="#2a2a2a" stroke-width="9" stroke-linecap="round"/>
+${[[20,272],[150,272],[85,288],[45,292],[125,292]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#111"/>`).join('')}`},
+shelf:{n:'Regal',w:200,h:330,k:'floor',f:.18,c:'#f2efe9',svg:(c,i)=>{const cols=['#b5583c','#3f5a7a','#e0c36a','#2f2f35','#7d8a6a','#d9d2c5','#8c4a5e','#c9a27a'],ws=[14,18,12,20,16,10,22,14,18];let b='';
+[[10,82],[92,160],[170,238],[248,316]].forEach(([t,bo],r)=>{let x=18,k=r*3;const mx=r?182:148;while(x+ws[k%9]<mx){const w=ws[k%9],hh=(bo-t)*(.6+((k*37)%30)/100);b+=`<rect x="${x}" y="${bo-hh}" width="${w-2}" height="${hh}" rx="1.5" fill="${cols[(k*5)%8]}"/>`;x+=w;k++}});
+return `<rect width="200" height="330" rx="4" fill="${D(c,.12)}"/><rect x="10" y="8" width="180" height="314" fill="${D(c,.45)}"/>${b}
+<rect x="156" y="62" width="26" height="20" rx="3" fill="#f2efe9"/><circle cx="162" cy="54" r="10" fill="#4f8f45"/><circle cx="176" cy="50" r="11" fill="#3f7a3a"/><circle cx="169" cy="40" r="9" fill="#2f6230"/>
+${[82,160,238,316].map(y=>`<rect x="6" y="${y}" width="188" height="10" fill="${c}"/>`).join('')}<rect x="6" y="0" width="188" height="10" fill="${L(c,.1)}"/>`}},
+kommode:{n:'Kommode',w:300,h:200,k:'floor',f:.26,c:'#f2efe9',svg:(c,i)=>`<defs>${G(i+'a',c,D(c,.12))}</defs><rect x="0" y="10" width="300" height="162" rx="6" fill="url(#${i}a)"/><rect x="-0" y="2" width="300" height="14" rx="4" fill="${L(c,.15)}"/>
+${[24,72,120].map(y=>`<rect x="14" y="${y}" width="272" height="42" rx="4" fill="${L(c,.04)}" stroke="${D(c,.22)}" stroke-width="2"/><rect x="132" y="${y+18}" width="36" height="6" rx="3" fill="${D(c,.55)}"/>`).join('')}
+<rect x="20" y="170" width="10" height="28" rx="3" fill="#3a2a1e"/><rect x="270" y="170" width="10" height="28" rx="3" fill="#3a2a1e"/>`},
+nacht:{n:'Nachttisch',w:140,h:160,k:'floor',f:.11,c:'#c9a27a',svg:(c,i)=>`<rect x="0" y="4" width="140" height="14" rx="4" fill="${L(c,.15)}"/><rect x="6" y="16" width="128" height="104" rx="4" fill="${c}"/>
+<rect x="14" y="24" width="112" height="38" rx="3" fill="${L(c,.06)}" stroke="${D(c,.22)}" stroke-width="2"/><rect x="56" y="40" width="28" height="5" rx="2" fill="${D(c,.55)}"/><rect x="14" y="70" width="112" height="42" rx="3" fill="${D(c,.4)}"/>
+<rect x="14" y="118" width="9" height="40" rx="3" fill="${D(c,.35)}"/><rect x="117" y="118" width="9" height="40" rx="3" fill="${D(c,.35)}"/>`},
+lamp:{n:'Stehlampe',w:130,h:390,k:'floor',f:.08,c:'#f2efe9',g:[65,100,260,260],gc:'#ffcf8a',svg:(c,i)=>`<defs>${G(i+'a',L(c,.35),D(c,.08))}</defs><rect x="62" y="96" width="6" height="272" fill="#2b2b2b"/>
+<ellipse cx="65" cy="372" rx="40" ry="11" fill="#222"/><path d="M30 10H100L122 96H8Z" fill="url(#${i}a)"/><ellipse cx="65" cy="96" rx="57" ry="7" fill="#fff3d6"/>`},
+plant:{n:'Pflanze',w:210,h:310,k:'floor',f:.13,c:'#b5583c',svg:(c,i)=>{const lv=[[105,60,26,58,-10,'#3f7a3a'],[58,98,22,52,-48,'#4f8f45'],[152,94,22,52,42,'#2f6230'],[76,152,20,46,-72,'#3f7a3a'],[138,152,20,46,66,'#4f8f45'],[108,118,18,44,8,'#2f6230']];
+return lv.map(([x,y])=>`<path d="M105 214Q${(x+105)/2} ${y+50} ${x} ${y}" stroke="#3d5b34" stroke-width="4" fill="none"/>`).join('')+lv.map(([x,y,a,b,r,col])=>`<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${col}"/><path d="M${x} ${y-b+6}V${y+b-6}" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></g>`).join('')+
+`<path d="M55 222H155L145 304H65Z" fill="${c}"/><path d="M55 222H155L152 240H58Z" fill="${D(c,.2)}"/><rect x="50" y="212" width="110" height="14" rx="4" fill="${L(c,.12)}"/>`}},
+rug:{n:'Teppich',w:420,h:170,k:'flat',f:.46,c:'#b5583c',svg:(c,i)=>`<polygon points="70,8 350,8 414,160 6,160" fill="${c}"/><polygon points="88,22 332,22 384,146 36,146" fill="none" stroke="${L(c,.5)}" stroke-width="5"/>
+<polygon points="128,48 292,48 322,120 98,120" fill="${D(c,.14)}" stroke="${L(c,.3)}" stroke-width="3"/><polygon points="210,58 262,84 210,110 158,84" fill="${L(c,.35)}"/>
+${Array.from({length:30},(_,k)=>`<path d="M${12+k*13.4} 160v8" stroke="${L(c,.6)}" stroke-width="2"/>`).join('')}`},
+poster:{n:'Bild',w:200,h:270,k:'wall',f:.11,c:'#b5583c',svg:(c,i)=>`<rect width="200" height="270" fill="#1e1e22"/><rect x="10" y="10" width="180" height="250" fill="#f6f4f0"/><rect x="28" y="28" width="144" height="214" fill="${L(c,.8)}"/>
+<circle cx="100" cy="112" r="46" fill="${c}"/><path d="M28 196Q100 146 172 192V242H28Z" fill="${D(c,.35)}"/>`},
+mirror:{n:'Spiegel',w:190,h:190,k:'wall',f:.13,c:'#c9a27a',svg:(c,i)=>`<defs>${G(i+'a','#e6edf1','#93a6b2',1)}</defs><circle cx="95" cy="95" r="92" fill="${c}"/><circle cx="95" cy="95" r="82" fill="url(#${i}a)"/>
+<path d="M40 70 70 34 96 34 44 100Z" fill="#fff" opacity=".4"/><path d="M60 128 128 48 138 58 72 138Z" fill="#fff" opacity=".22"/>`},
+led:{n:'LED-Leiste',w:420,h:24,k:'glow',f:.42,c:'#8a5cff',g:[210,12,300,110],svg:(c,i)=>`<rect x="4" y="7" width="412" height="10" rx="5" fill="${L(c,.6)}"/><rect x="4" y="9" width="412" height="4" rx="2" fill="#fff"/>`},
+curtain:{n:'Vorhang',w:190,h:380,k:'wall',f:.15,c:'#c7b8a6',svg:(c,i)=>`<defs>${G(i+'a',L(c,.15),D(c,.18),1)}</defs>${[0,1,2,3,4,5].map(k=>`<rect x="${6+k*29.5}" y="12" width="31" height="366" fill="url(#${i}a)"/>`).join('')}
+<rect x="0" y="4" width="190" height="8" rx="4" fill="#2a2a2a"/>`},
+beanbag:{n:'Sitzsack',w:230,h:190,k:'floor',f:.18,c:'#e0c36a',svg:(c,i)=>`<defs>${G(i+'a',L(c,.18),D(c,.22))}</defs><path d="M20 160C0 110 30 40 95 30C150 20 215 60 214 125C212 170 170 184 115 184C70 184 30 180 20 160Z" fill="url(#${i}a)"/>
+<ellipse cx="112" cy="92" rx="56" ry="24" fill="${D(c,.2)}" opacity=".55"/><path d="M60 60Q90 40 130 44" stroke="#fff" stroke-opacity=".35" stroke-width="6" fill="none" stroke-linecap="round"/>`},
+monitor:{n:'Monitor',w:230,h:180,k:'glow',f:.16,c:'#00d1ff',g:[115,70,220,170],svg:(c,i)=>`<defs>${G(i+'a',L(c,.2),D(c,.65),1)}</defs><rect x="6" y="6" width="218" height="128" rx="7" fill="#121216"/><rect x="14" y="14" width="202" height="112" rx="3" fill="url(#${i}a)"/>
+<path d="M100 134h30l8 28h-46z" fill="#2a2a2e"/><rect x="68" y="160" width="94" height="9" rx="4" fill="#2a2a2e"/>`}
+};
+const ORDER=['bed','sofa','armchair','desk','gchair','shelf','kommode','nacht','lamp','plant','rug','poster','mirror','curtain','beanbag','led','monitor'];
+const COLS=[['#f2efe9','Weiß'],['#c7b8a6','Beige'],['#c9a27a','Eiche'],['#8a6a4f','Nussbaum'],['#3a3a40','Anthrazit'],['#9aa3ad','Grau'],['#7d8a6a','Salbei'],['#3f5a7a','Blau'],['#b5583c','Terrakotta'],['#d4a5a0','Altrosa'],['#6b4b7a','Pflaume'],['#e0c36a','Senf']];
+const NEON=[['#8a5cff','Lila'],['#00d1ff','Cyan'],['#ff3d7f','Pink'],['#3dff9a','Grün'],['#ffb347','Warmweiß'],['#ffffff','Weiß']];
+const WALLS=[['Kalkweiß','#efece6'],['Sand','#d8c7a8'],['Salbei','#a7b59a'],['Waldgrün','#3f5b4a'],['Taubenblau','#8ea3b5'],['Nachtblau','#23324a'],['Terrakotta','#c06a4a'],['Altrosa','#d4a5a0'],['Ocker','#c9993f'],['Anthrazit','#3b3c40'],['Lavendel','#b7a9d1'],['Petrol','#2f5f66']];
+const wrap=(it,c,i)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${it.w} ${it.h}" width="${it.w*2}" height="${it.h*2}">${it.svg(c,i)}</svg>`;
+const cache={};
+function itemImg(t,c){const key=t+c;if(cache[key])return cache[key];const img=new Image();img.onload=()=>{img.ok=1;need()};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(wrap(ITEMS[t],c,'x'));return cache[key]=img}
+
+/* ---------- Zustand ---------- */
+let orig,S={work:null,paint:null,items:[]},hist=[],sel=null,tab='moebel',pmode='fill',pcolor='#a7b59a',cover=.25,showOrig=0,emask=null,cursor=null,uid=0,raf=0,editing=0,drag=null,stats={lum:.5,warm:0,sat:.2};
+const ptrs=new Map();
+const need=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
+const ratio=()=>cv.width/Math.max(1,cv.getBoundingClientRect().width);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y), ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI, mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const norm=r=>{r=((r+180)%360+360)%360-180;return Math.abs(r)<3?0:Math.round(r)};
+function mat(o){const it=ITEMS[o.t],s=o.wp/100*cv.width/it.w;return new DOMMatrix().translate(o.x,o.y).rotate(o.r).skewY(o.sk).scale(s*(o.fl?-1:1),s*o.sy/100)}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ---------- Zeichnen ---------- */
+function render(full){
+  const W=cv.width,H=cv.height;
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  if(!S.work)return;
+  if(showOrig&&!full){ctx.drawImage(orig,0,0);return}
+  ctx.drawImage(S.work,0,0);
+  ctx.globalCompositeOperation='color';ctx.drawImage(S.paint,0,0);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=cover;ctx.drawImage(S.paint,0,0);ctx.globalAlpha=1;
+  for(const o of S.items){const it=ITEMS[o.t];if(!it.g||!o.gl)continue;const [r,g,b]=hx(it.gc||o.c);
+    ctx.setTransform(mat(o));ctx.translate(it.g[0]-it.w/2,it.g[1]-it.h/2);ctx.scale(it.g[2],it.g[3]);
+    const gr=ctx.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,`rgba(${r},${g},${b},${.6*o.gl/100})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    ctx.globalCompositeOperation='screen';ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,1,0,7);ctx.fill();
+    ctx.globalCompositeOperation='source-over';ctx.setTransform(1,0,0,1,0,0)}
+  for(const o of S.items)drawItem(o);
+  if(full)return;
+  const r=ratio();
+  if(tab==='entfernen'&&emask){ctx.globalAlpha=.5;ctx.drawImage(emask,0,0);ctx.globalAlpha=1}
+  if(sel&&(tab==='moebel'||tab==='tipps'||tab==='ideen')){const it=ITEMS[sel.t],m=mat(sel);
+    const p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>m.transformPoint({x:a*it.w/2,y:b*it.h/2}));
+    ctx.lineWidth=2*r;ctx.setLineDash([]);ctx.strokeStyle='rgba(255,255,255,.9)';poly(p);ctx.stroke();
+    ctx.setLineDash([7*r,5*r]);ctx.strokeStyle='#ff5a36';poly(p);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(p[2].x,p[2].y,13*r,0,7);ctx.fillStyle='#ff5a36';ctx.fill();ctx.lineWidth=3*r;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.beginPath();ctx.arc(p[2].x,p[2].y,6*r,-.3,4.2);ctx.lineWidth=2*r;ctx.stroke()}
+  const brush=tab==='entfernen'?+$('#ebs').value:(tab==='farbe'&&pmode!=='fill')?+$('#pbs').value:0;
+  if(brush&&cursor){ctx.beginPath();ctx.arc(cursor.x,cursor.y,brush*r/2,0,7);ctx.lineWidth=3*r;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke();ctx.lineWidth=1.5*r;ctx.strokeStyle='#fff';ctx.stroke()}
+}
+function poly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath()}
+function drawItem(o){
+  const it=ITEMS[o.t],img=itemImg(o.t,o.c);if(!img.ok)return;
+  const pw=clamp(Math.round(o.wp/100*cv.width),8,1800),ph=clamp(Math.round(pw*it.h/it.w*o.sy/100),4,2400);
+  const tc=mk(pw,ph),t=tc.getContext('2d');t.drawImage(img,0,0,pw,ph);t.globalCompositeOperation='source-atop';
+  const lg=t.createLinearGradient(0,0,0,ph);lg.addColorStop(0,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(0,0,0,.14)');t.fillStyle=lg;t.fillRect(0,0,pw,ph);
+  const b=o.b/100;if(b!==1){t.fillStyle=b<1?`rgba(0,0,0,${1-b})`:`rgba(255,255,255,${(b-1)*.9})`;t.fillRect(0,0,pw,ph)}
+  if(o.wm){t.fillStyle=o.wm>0?`rgba(255,150,60,${o.wm/100*.22})`:`rgba(70,120,255,${-o.wm/100*.22})`;t.fillRect(0,0,pw,ph)}
+  ctx.setTransform(mat(o));
+  if(o.sh&&it.k==='floor'){ctx.save();ctx.translate(0,it.h/2-it.h*.03);ctx.scale(it.w*.56,it.h*.09);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,7);ctx.fill();ctx.restore()}
+  ctx.globalAlpha=o.op/100;
+  if(o.sh&&it.k==='wall'){ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=cv.width*.012;ctx.shadowOffsetY=cv.width*.005}
+  ctx.drawImage(tc,-it.w/2,-it.h/2,it.w,it.h);
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);
+}
+
+/* ---------- Verlauf ---------- */
+function push(){hist.push({work:S.work,paint:S.paint,items:JSON.parse(JSON.stringify(S.items)),sel:sel?sel.id:null});if(hist.length>30)hist.shift();$('#undo').disabled=false}
+function undo(){const h=hist.pop();if(!h)return;S={work:h.work,paint:h.paint,items:h.items};sel=S.items.find(o=>o.id===h.sel)||null;computeStats();renderProps();need();$('#undo').disabled=!hist.length}
+
+/* ---------- Licht-Analyse (lokal) ---------- */
+function computeStats(){const gw=64,gh=Math.max(1,Math.round(64*cv.height/cv.width)),c=mk(gw,gh),x=c.getContext('2d');x.drawImage(S.work,0,0,gw,gh);
+  const d=x.getImageData(0,0,gw,gh).data,n=gw*gh,g=new Float32Array(n);let Ls=0,Ws=0,Ss=0;
+  for(let i=0;i<n;i++){const r=d[i*4]/255,gg=d[i*4+1]/255,b=d[i*4+2]/255,l=.299*r+.587*gg+.114*b,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);g[i]=l;Ls+=l;Ws+=r-b;Ss+=mx?(mx-mn)/mx:0}
+  stats={lum:Ls/n,warm:Ws/n,sat:Ss/n,g,gw,gh}}
+function lumAt(x,y,w,h){const k=stats.gw/cv.width;let x0=clamp(Math.floor(x*k),0,stats.gw-1),x1=clamp(Math.ceil((x+w)*k),x0+1,stats.gw),y0=clamp(Math.floor(y*k),0,stats.gh-1),y1=clamp(Math.ceil((y+h)*k),y0+1,stats.gh),s=0,n=0;
+  for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++){s+=stats.g[yy*stats.gw+xx];n++}return n?s/n:stats.lum}
+function autoLight(o){const it=ITEMS[o.t],w=o.wp/100*cv.width,h=w*it.h/it.w*o.sy/100;const l=lumAt(o.x-w/2,o.y-h/2,w,h);o.b=Math.round(clamp(58+l*62,60,112));o.wm=Math.round(clamp(stats.warm*260,-45,45))}
+
+/* ---------- Möbel ---------- */
+function addItem(t,c){push();const it=ITEMS[t],W=cv.width,H=cv.height;const o={id:++uid,t,c:c||it.c,x:W/2,y:0,wp:it.f*100,r:0,sk:0,sy:100,fl:0,b:100,wm:0,op:100,sh:it.k!=='flat'&&it.k!=='glow'?1:0,gl:it.g?70:0};
+  const hp=o.wp/100*W*it.h/it.w;o.y=it.k==='wall'?H*.32:it.k==='flat'?H*.86:it.k==='glow'&&t==='led'?H*.12:Math.max(hp/2,H*.93-hp/2);
+  if(t!=='led')autoLight(o);S.items.push(o);select(o);need();return o}
+function hitTest(p){for(let i=S.items.length-1;i>=0;i--){const o=S.items[i],it=ITEMS[o.t],q=mat(o).inverse().transformPoint(p);if(Math.abs(q.x)<=it.w/2&&Math.abs(q.y)<=it.h/2)return o}return null}
+function select(o){sel=o;renderProps()}
+
+/* ---------- Entfernen: Auffüllen aus Nachbarpixeln ---------- */
+function inpaint(wc,mc){
+  const W=wc.width,H=wc.height,md=mc.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(md[(y*W+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return 0;
+  const P=26,R=3;x0=Math.max(0,x0-P);y0=Math.max(0,y0-P);x1=Math.min(W-1,x1+P);y1=Math.min(H-1,y1+P);
+  const bw=x1-x0+1,bh=y1-y0+1,n=bw*bh,m=new Uint8Array(n),t=new Uint8Array(n);
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)m[y*bw+x]=md[((y+y0)*W+x+x0)*4+3]>20?1:0;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let v=0;for(let k=-R;k<=R&&!v;k++){const xx=x+k;if(xx>=0&&xx<bw&&m[y*bw+xx])v=1}t[y*bw+x]=v}
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let v=0;for(let k=-R;k<=R&&!v;k++){const yy=y+k;if(yy>=0&&yy<bh&&t[yy*bw+x])v=1}m[y*bw+x]=v}
+  const wx=wc.getContext('2d'),img=wx.getImageData(x0,y0,bw,bh),d=img.data;
+  let gs=0,gn=0;for(let i=0;i<n-1;i++)if(!m[i]&&!m[i+1]&&(i+1)%bw){const a=i*4,b=a+4;gs+=Math.abs(d[a]+d[a+1]+d[a+2]-d[b]-d[b+1]-d[b+2])/3;gn++}
+  const grain=gn?Math.min(12,gs/gn):2,acc=new Float32Array(n*3),ws=new Float32Array(n);
+  const edge=(i,step,ok)=>{const j=i+step;return ok&&!m[j]?[(d[i*4]+d[j*4])/2,(d[i*4+1]+d[j*4+1])/2,(d[i*4+2]+d[j*4+2])/2]:[d[i*4],d[i*4+1],d[i*4+2]]};
+  const run=(len,cnt,idx,step)=>{for(let a=0;a<len;a++){let s=0;while(s<cnt){if(!m[idx(a,s)]){s++;continue}const st=s;while(s<cnt&&m[idx(a,s)])s++;const en=s;
+    const A=st>0?edge(idx(a,st-1),-step,st>1):null,B=en<cnt?edge(idx(a,en),step,en<cnt-1):null;if(!A&&!B)continue;const w=1/(en-st+1);
+    for(let k=st;k<en;k++){const i=idx(a,k),dl=k-st+1,dr=en-k;for(let c=0;c<3;c++){const v=A&&B?(A[c]*dr+B[c]*dl)/(dl+dr):(A||B)[c];acc[i*3+c]+=v*w}ws[i]+=w}}}};
+  run(bh,bw,(y,x)=>y*bw+x,1);run(bw,bh,(x,y)=>y*bw+x,bw);
+  const C=new Float32Array(n*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++)C[i*3+c]=m[i]&&ws[i]?acc[i*3+c]/ws[i]:d[i*4+c];
+  const T=new Float32Array(n*3),Rb=2;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(!m[i])continue;for(let c=0;c<3;c++){let s=0,q=0;for(let k=-Rb;k<=Rb;k++){const xx=x+k;if(xx<0||xx>=bw)continue;s+=C[(y*bw+xx)*3+c];q++}T[i*3+c]=s/q}}
+  for(let i=0;i<n;i++)if(m[i])for(let c=0;c<3;c++)C[i*3+c]=T[i*3+c];
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(!m[i]||!ws[i])continue;const nz=(Math.random()+Math.random()+Math.random()-1.5)*grain*1.1;
+    for(let c=0;c<3;c++){let s=0,q=0;for(let k=-Rb;k<=Rb;k++){const yy=y+k;if(yy<0||yy>=bh)continue;s+=C[(yy*bw+x)*3+c];q++}d[i*4+c]=s/q+nz}}
+  wx.putImageData(img,x0,y0);return 1}
+function applyErase(){push();S.work=clone(S.work);const ok=inpaint(S.work,emask);emask.getContext('2d').clearRect(0,0,emask.width,emask.height);if(!ok){hist.pop();$('#undo').disabled=!hist.length;return}computeStats();need();toast('Aufgefüllt. Nicht zufrieden? Einfach „Zurück“.')}
+
+/* ---------- Wandfarbe ---------- */
+function stroke(c,a,b,w,col){const x=c.getContext('2d');x.lineCap=x.lineJoin='round';x.lineWidth=w;x.globalCompositeOperation=col?'source-over':'destination-out';x.strokeStyle=col||'#000';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x+.01,b.y);x.stroke();x.globalCompositeOperation='source-over'}
+function fillAt(p){
+  const W=cv.width,H=cv.height,sx=Math.round(p.x),sy=Math.round(p.y);if(sx<0||sy<0||sx>=W||sy>=H)return;
+  const src=S.work.getContext('2d').getImageData(0,0,W,H).data,tol=+$('#tol').value;
+  const Y=i=>.299*src[i]+.587*src[i+1]+.114*src[i+2];
+  const i0=(sy*W+sx)*4,y0=Y(i0),s0=src[i0]+src[i0+1]+src[i0+2]+1,a0=src[i0]/s0,b0=src[i0+1]/s0;
+  const seen=new Uint8Array(W*H),st=new Int32Array(W*H);let sp=0,cnt=0;st[sp++]=sy*W+sx;seen[sy*W+sx]=1;
+  while(sp){const q=st[--sp];cnt++;const x=q%W,y=(q/W)|0,yq=Y(q*4);
+    for(let k=0;k<4;k++){const nx=x+(k===0?1:k===1?-1:0),ny=y+(k===2?1:k===3?-1:0);if(nx<0||ny<0||nx>=W||ny>=H)continue;const r=ny*W+nx;if(seen[r])continue;
+      const ri=r*4,yr=Y(ri),s=src[ri]+src[ri+1]+src[ri+2]+1,dc=Math.hypot(src[ri]/s-a0,src[ri+1]/s-b0)*600*Math.min(1,Math.min(yr,y0)/60);
+      if(dc+Math.abs(yr-y0)*.35<tol&&Math.abs(yr-yq)<tol*.45){seen[r]=1;st[sp++]=r}}}
+  push();S.paint=clone(S.paint);const px=S.paint.getContext('2d'),pd=px.getImageData(0,0,W,H),dd=pd.data,[r,g,b]=hx(pcolor);
+  for(let i=0;i<W*H;i++){if(!seen[i])continue;const x=i%W;for(const j of [i,x<W-1?i+1:i,x?i-1:i,i+W<W*H?i+W:i,i>=W?i-W:i]){const o=j*4;dd[o]=r;dd[o+1]=g;dd[o+2]=b;dd[o+3]=255}}
+  px.putImageData(pd,0,0);need();
+  toast(cnt>W*H*.8?'Fast das ganze Bild wurde erwischt – „Zurück“ und Toleranz runter.':'Gefärbt. Lücken? Toleranz hoch oder mit dem Pinsel nacharbeiten.')}
+
+/* ---------- Eingabe ---------- */
+function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*cv.width/b.width,y:(e.clientY-b.top)*cv.height/b.height}}
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);const p=pt(e);ptrs.set(e.pointerId,p);cursor=p;const r=ratio();
+  if(tab==='entfernen'){if(ptrs.size>1)return;drag={k:'erase',last:p};stroke(emask,p,p,+$('#ebs').value*r,'#ff5a36');need();return}
+  if(tab==='farbe'){if(ptrs.size>1)return;if(pmode==='fill'){fillAt(p);return}push();S.paint=clone(S.paint);drag={k:'paint',last:p};stroke(S.paint,p,p,+$('#pbs').value*r,pmode==='rub'?null:pcolor);need();return}
+  if(ptrs.size===2&&sel){const [a,b]=[...ptrs.values()];drag={k:'pinch',d0:dist(a,b)||1,a0:ang(a,b),wp:sel.wp,r:sel.r,c0:mid(a,b),x:sel.x,y:sel.y,pushed:drag&&drag.pushed};return}
+  if(ptrs.size>1)return;
+  if(sel){const it=ITEMS[sel.t],h=mat(sel).transformPoint({x:it.w/2,y:it.h/2}),c={x:sel.x,y:sel.y};if(dist(p,h)<28*r){drag={k:'handle',c,d0:dist(p,c)||1,a0:ang(c,p),wp:sel.wp,r:sel.r};return}}
+  const hit=hitTest(p);select(hit);drag=hit?{k:'move',dx:p.x-hit.x,dy:p.y-hit.y}:null;need()});
+cv.addEventListener('pointermove',e=>{
+  const p=pt(e);cursor=p;if(!ptrs.has(e.pointerId)||!drag){need();return}ptrs.set(e.pointerId,p);const r=ratio();
+  if(drag.k==='erase'){stroke(emask,drag.last,p,+$('#ebs').value*r,'#ff5a36');drag.last=p}
+  else if(drag.k==='paint'){stroke(S.paint,drag.last,p,+$('#pbs').value*r,pmode==='rub'?null:pcolor);drag.last=p}
+  else if(sel){if(!drag.pushed){push();drag.pushed=1}
+    if(drag.k==='move'){sel.x=p.x-drag.dx;sel.y=p.y-drag.dy}
+    else if(drag.k==='handle'){sel.wp=clamp(drag.wp*dist(p,drag.c)/drag.d0,2,150);sel.r=norm(drag.r+ang(drag.c,p)-drag.a0)}
+    else if(drag.k==='pinch'&&ptrs.size>=2){const [a,b]=[...ptrs.values()],c=mid(a,b);sel.wp=clamp(drag.wp*dist(a,b)/drag.d0,2,150);sel.r=norm(drag.r+ang(a,b)-drag.a0);sel.x=drag.x+c.x-drag.c0.x;sel.y=drag.y+c.y-drag.c0.y}
+    syncProps()}
+  need()});
+function up(e){ptrs.delete(e.pointerId);if(drag&&drag.k==='erase'&&!ptrs.size)applyErase();if(!ptrs.size||(drag&&drag.k==='pinch'))drag=null;need()}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){cursor=null;need()}});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return}
+  if(!sel)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('#b-del').click();return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){e.preventDefault();push();sel.x+=d[0]*cv.width*.005;sel.y+=d[1]*cv.width*.005;need()}});
+
+/* ---------- Eigenschaften ---------- */
+const fmt={wp:v=>Math.round(v)+' %',r:v=>v+'°',sk:v=>v+'°',sy:v=>v+' %',b:v=>v+' %',wm:v=>(v>0?'+':'')+v,op:v=>v+' %',gl:v=>v+' %'};
+function renderProps(){$('#props').hidden=!sel;if(!sel)return;const it=ITEMS[sel.t];$('#p-name').textContent=it.n;$('#gl-row').hidden=!it.g;
+  const pal=it.k==='glow'?NEON:COLS;
+  $('#p-cols').innerHTML=pal.map(([h,n])=>`<button style="background:${h}" title="${n}" aria-label="${n}" aria-pressed="${h===sel.c}" data-c="${h}"></button>`).join('')+`<span class="sw"><button class="cust" aria-label="Eigene Farbe" style="margin:0"><input type="color" id="p-cust" value="${sel.c}"></button></span>`;
+  syncProps()}
+function syncProps(){if(!sel)return;$$('[data-k]').forEach(i=>{i.value=sel[i.dataset.k];i.previousElementSibling.querySelector('output').textContent=fmt[i.dataset.k](sel[i.dataset.k])});$('#b-sh').textContent=sel.sh?'Schatten aus':'Schatten an'}
+$$('[data-k]').forEach(inp=>{inp.addEventListener('input',()=>{if(!sel)return;if(!editing){push();editing=1}sel[inp.dataset.k]=+inp.value;syncProps();need()});inp.addEventListener('change',()=>editing=0)});
+$('#p-cols').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c||!sel)return;push();sel.c=c;renderProps();need()});
+$('#p-cols').addEventListener('input',e=>{if(e.target.id!=='p-cust'||!sel)return;if(!editing){push();editing=1}sel.c=e.target.value;need()});
+$('#p-cols').addEventListener('change',()=>{editing=0;renderProps()});
+const act=(id,f)=>$(id).addEventListener('click',()=>{if(!sel)return;push();f();renderProps();need()});
+act('#b-auto',()=>{autoLight(sel);toast('Helligkeit und Lichtfarbe ans Foto angepasst.')});
+act('#b-flip',()=>sel.fl=sel.fl?0:1);act('#b-sh',()=>sel.sh=sel.sh?0:1);
+act('#b-dup',()=>{const o={...sel,id:++uid,x:sel.x+cv.width*.04,y:sel.y+cv.width*.02};S.items.push(o);sel=o});
+act('#b-front',()=>{S.items=S.items.filter(o=>o!==sel);S.items.push(sel)});
+act('#b-back',()=>{S.items=S.items.filter(o=>o!==sel);S.items.unshift(sel)});
+act('#b-del',()=>{S.items=S.items.filter(o=>o!==sel);sel=null});
+
+/* ---------- Katalog, Tabs, Wand ---------- */
+$('#cat').innerHTML=ORDER.map(k=>{const it=ITEMS[k];return `<button class="tile" data-t="${k}">${wrap(it,it.c,'t'+k)}<span>${it.n}</span></button>`}).join('');
+$('#cat').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b){addItem(b.dataset.t);toast(ITEMS[b.dataset.t].n+' eingesetzt – zieh es an die richtige Stelle.')}});
+const HINTS={moebel:'Möbel antippen zum Auswählen · ziehen verschiebt · runder Griff dreht und skaliert',entfernen:'Über Gegenstände malen, loslassen zum Auffüllen',farbe:'',tipps:'Tipps sind nur Vorschläge – lehn ab, was nicht passt',ideen:'Beschreib deinen Vibe – du bekommst mehrere Entwürfe für dein Zimmer'};
+function setTab(t){tab=t;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('.pane').forEach(p=>p.hidden=p.id!=='pane-'+t);
+  cv.classList.toggle('brush',t==='entfernen'||t==='farbe');setHint();if(t==='tipps')renderTips();need()}
+function setHint(){$('#hint').textContent=tab==='farbe'?(pmode==='fill'?'Auf eine Wand tippen zum Einfärben':pmode==='brush'?'Mit dem Pinsel Farbe auftragen':'Farbe wegradieren'):HINTS[tab]}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+function setPmode(m){pmode=m;$$('#pmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#tol-row').hidden=m!=='fill';$('#pbs-row').hidden=m==='fill';
+  $('#pm-hint').textContent=m==='fill'?'Tippe auf eine Wand – sie wird bis zu den Kanten eingefärbt. Licht und Schatten aus deinem Foto bleiben erhalten.':m==='brush'?'Male Farbe direkt auf – gut für Ecken und Kanten.':'Entfernt Wandfarbe an der Stelle, an der du malst.';setHint();need()}
+$$('#pmode button').forEach(b=>b.addEventListener('click',()=>setPmode(b.dataset.m)));
+function renderWalls(){$('#walls').innerHTML=WALLS.map(([n,h])=>`<button data-h="${h}" aria-pressed="${h===pcolor}"><i style="background:${h}"></i>${n}</button>`).join('')+`<button class="cust-wall" aria-pressed="false" style="position:relative"><i style="background:conic-gradient(#ff5a36,#e0c36a,#7d8a6a,#3f5a7a,#6b4b7a,#ff5a36)"></i>Eigene<input type="color" id="wcust" value="${pcolor}" style="position:absolute;inset:0;opacity:0;cursor:pointer"></button>`}
+$('#walls').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){pcolor=b.dataset.h;renderWalls()}});
+$('#walls').addEventListener('input',e=>{if(e.target.id==='wcust')pcolor=e.target.value});
+const outp=(id,f)=>{const i=$(id),o=i.previousElementSibling.querySelector('output'),u=()=>o.textContent=f(+i.value);i.addEventListener('input',()=>{u();need()});u()};
+outp('#ebs',v=>v+' px');outp('#pbs',v=>v+' px');outp('#tol',v=>v);outp('#cover',v=>v+' %');
+$('#cover').addEventListener('input',e=>{cover=e.target.value/100});
+$('#clearpaint').addEventListener('click',()=>{push();S.paint=mk(cv.width,cv.height);need()});
+
+/* ---------- Tipps (regelbasiert, ohne KI, ohne Kauf) ---------- */
+const VIBES={
+ cozy:{n:'Cozy',tips:[['Warmes Licht in der Ecke macht jedes Zimmer gemütlicher – probier eine Stehlampe.',['add','lamp','#c7b8a6']],['Ein Teppich in Terrakotta bringt Wärme auf den Boden.',['add','rug','#b5583c']],['Ein Sitzsack als zweiter Sitzplatz zum Chillen.',['add','beanbag','#c7b8a6']],['Altrosa an der Wand wirkt weich, aber nicht kitschig.',['wall','#d4a5a0','Altrosa']]]},
+ minimal:{n:'Minimal',tips:[['Minimal heißt vor allem: weniger Zeug. Probier, was rumsteht, mit „Entfernen“ wegzumachen.',['tab','entfernen']],['Eine schlichte weiße Kommode schluckt den Kleinkram.',['add','kommode','#f2efe9']],['Ein runder Spiegel mit dunklem Rahmen als einziges Deko-Teil.',['add','mirror','#3a3a40']],['Kalkweiß macht die Wände ruhig und hell.',['wall','#efece6','Kalkweiß']]]},
+ gaming:{n:'Gaming',tips:[['Eine LED-Leiste hinter dem Setup sorgt für den Glow.',['add','led','#8a5cff']],['Eine dunkle Wand lässt Licht und Bildschirm stärker wirken – teste Nachtblau.',['wall','#23324a','Nachtblau']],['Ein Gaming-Stuhl in Anthrazit passt zu fast jeder Farbe.',['add','gchair','#3a3a40']],['Schwarzer Schreibtisch plus Monitor als Mittelpunkt.',['add','desk','#3a3a40']]]},
+ skandi:{n:'Skandi',tips:[['Helles Eichenholz ist der Kern vom Skandi-Look – ein offenes Regal.',['add','shelf','#c9a27a']],['Salbeigrün an der Wand wirkt natürlich und ruhig.',['wall','#a7b59a','Salbei']],['Ein grauer Sessel als Leseecke.',['add','armchair','#9aa3ad']],['Eine Pflanze im weißen Topf.',['add','plant','#f2efe9']]]},
+ boho:{n:'Boho',tips:[['Ocker an der Wand gibt sofort Sommer-Vibes.',['wall','#c9993f','Ocker']],['Ein Sitzsack in Senf auf dem Boden.',['add','beanbag','#e0c36a']],['Viele Pflanzen – fang mit einer großen im Terrakotta-Topf an.',['add','plant','#b5583c']],['Ein Holzspiegel macht den Raum größer.',['add','mirror','#c9a27a']]]},
+ industrial:{n:'Industrial',tips:[['Anthrazit an einer Wand wirkt wie Beton – ohne Bohrmaschine.',['wall','#3b3c40','Anthrazit']],['Ein schwarzes Regal mit Büchern.',['add','shelf','#3a3a40']],['Ein Sofa in Nussbaum-Braun erinnert an Leder.',['add','sofa','#8a6a4f']],['Eine schwarze Stehlampe.',['add','lamp','#3a3a40']]]}
+};
+let vibe='cozy',dismissed=new Set(),tipsOn=true;
+try{const s=JSON.parse(localStorage.getItem('raumprobe')||'{}');if(s.vibe&&VIBES[s.vibe])vibe=s.vibe;if(s.dis)dismissed=new Set(s.dis);if(s.on===false)tipsOn=false}catch(e){}
+const saveT=()=>{try{localStorage.setItem('raumprobe',JSON.stringify({vibe,dis:[...dismissed],on:tipsOn}))}catch(e){}};
+function tipList(){const T=[];
+  if(stats.lum<.4)T.push(['g-dark','Dein Foto wirkt eher dunkel. Eine Stehlampe mit warmem Licht hellt den Raum optisch auf.',['add','lamp','#f2efe9']]);
+  if(stats.lum>.68)T.push(['g-bright','Sehr hell und luftig – ein Teppich in einer kräftigen Farbe gibt dem Boden Halt.',['add','rug','#3f5a7a']]);
+  if(stats.warm<-.02)T.push(['g-cool','Das Licht in deinem Foto ist eher kühl. Warme Holztöne gleichen das aus.',['add','nacht','#c9a27a']]);
+  if(stats.warm>.12)T.push(['g-warm','Viel warmes Licht – eine kühlere Wand wie Taubenblau schafft Ausgleich.',['wall','#8ea3b5','Taubenblau']]);
+  if(stats.sat<.15)T.push(['g-grey','Viel Neutral im Bild – eine Pflanze bringt sofort Leben rein.',['add','plant','#b5583c']]);
+  if(!S.items.length)T.push(['g-start','Fang mit dem größten Möbelstück an (Bett, Sofa oder Schreibtisch) – der Rest richtet sich danach.',['tab','moebel']]);
+  VIBES[vibe].tips.forEach(([t,a],i)=>T.push([vibe+i,t,a]));return T}
+function renderTips(){$('#tipwrap').hidden=!tipsOn;$('#tipsoff').hidden=tipsOn;$('#tipson').checked=tipsOn;
+  $('#vibes').innerHTML=Object.entries(VIBES).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===vibe}">${v.n}</button>`).join('');
+  const T=tipList().filter(t=>!dismissed.has(t[0]));
+  $('#tips').innerHTML=T.length?T.map(([id,t,a])=>`<div class="tip"><p>${t}</p><div class="row"><button class="btn pri" data-try="${id}">${a[0]==='wall'?'Farbe testen':a[0]==='tab'?'Los geht’s':'Ausprobieren'}</button><button class="btn" data-no="${id}">Nein danke</button></div></div>`).join(''):'<p class="mut">Keine weiteren Tipps für diesen Stil. Wähl einen anderen oder leg einfach los.</p>';
+  const n=dismissed.size;$('#undismiss').hidden=!n;$('#undismiss').textContent=`${n} abgelehnte Tipps wieder zeigen`}
+$('#vibes').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){vibe=v;saveT();renderTips()}});
+$('#tips').addEventListener('click',e=>{const no=e.target.dataset.no,tr=e.target.dataset.try;
+  if(no){dismissed.add(no);saveT();renderTips();return}
+  if(tr){const t=tipList().find(x=>x[0]===tr);if(!t)return;const a=t[2];
+    if(a[0]==='add'){addItem(a[1],a[2]);setTab('moebel');toast(ITEMS[a[1]].n+' eingesetzt. Gefällt’s nicht? „Löschen“ oder „Zurück“.')}
+    else if(a[0]==='wall'){pcolor=a[1];renderWalls();setPmode('fill');setTab('farbe');toast(a[2]+' gewählt – jetzt auf die Wand tippen.')}
+    else setTab(a[1])}});
+$('#undismiss').addEventListener('click',()=>{dismissed.clear();saveT();renderTips()});
+$('#tipson').addEventListener('change',e=>{tipsOn=e.target.checked;saveT();renderTips()});
+
+/* ---------- Entwürfe aus der Vibe-Beschreibung (Stichwort-Regeln, lokal) ---------- */
+const STY={cozy:['gemütlich','cozy','kuschel','warm','weich','hygge','chill','entspann','kerze','abend','geborgen'],
+ minimal:['minimal','clean','schlicht','aufgeräumt','leer','modern','einfach','simpel','ordentlich','ruhig','elegant'],
+ gaming:['gaming','gamer','zock','rgb','neon','led','setup','pc','stream','cyber','futur','konsole'],
+ skandi:['skandi','skandinav','natürlich','holz','nordisch','luftig','freundlich','hell'],
+ boho:['boho','pflanz','dschungel','urlaub','sommer','bunt','ethno','hippie','bali','rattan','natur','grün'],
+ industrial:['industrial','industrie','loft','beton','urban','street','metall','moody','edgy','new york','dunkel','schwarz']};
+const TPL={cozy:{n:'Gemütlich',walls:['Altrosa','Sand','Salbei','Ocker'],main:['#c7b8a6','#d4a5a0','#7d8a6a','#8a6a4f'],acc:['#b5583c','#e0c36a','#d4a5a0'],wood:'#c9a27a',big:['bed','sofa'],x:['lamp','rug','plant','poster','beanbag','nacht','curtain']},
+ minimal:{n:'Minimal',walls:['Kalkweiß','Sand','Taubenblau','Anthrazit'],main:['#f2efe9','#9aa3ad','#c7b8a6'],acc:['#3a3a40','#9aa3ad'],wood:'#f2efe9',big:['bed','sofa'],x:['kommode','mirror','plant']},
+ gaming:{n:'Gaming',walls:['Nachtblau','Anthrazit','Petrol','Lavendel'],main:['#3a3a40'],acc:['#3a3a40','#6b4b7a'],wood:'#3a3a40',big:['desk'],x:['led','shelf','beanbag','poster','lamp']},
+ skandi:{n:'Skandi',walls:['Kalkweiß','Salbei','Taubenblau','Sand'],main:['#9aa3ad','#f2efe9','#7d8a6a'],acc:['#3f5a7a','#e0c36a','#c7b8a6'],wood:'#c9a27a',big:['sofa','bed'],x:['shelf','armchair','plant','rug','lamp','poster']},
+ boho:{n:'Boho',walls:['Ocker','Terrakotta','Sand','Altrosa'],main:['#e0c36a','#b5583c','#c7b8a6'],acc:['#7d8a6a','#b5583c','#e0c36a'],wood:'#c9a27a',big:['bed','sofa'],x:['plant','beanbag','mirror','rug','curtain','poster']},
+ industrial:{n:'Industrial',walls:['Anthrazit','Waldgrün','Nachtblau','Sand'],main:['#8a6a4f','#3a3a40'],acc:['#b5583c','#9aa3ad'],wood:'#3a3a40',big:['sofa','bed'],x:['shelf','lamp','poster','armchair','rug']}};
+const CW=[[['türkis','petrol'],'#2f5f66','Petrol','#00d1ff'],[['navy','dunkelblau'],'#23324a','Nachtblau','#00d1ff'],[['blau'],'#3f5a7a','Taubenblau','#00d1ff'],[['salbei','olive'],'#7d8a6a','Salbei','#3dff9a'],[['grün'],'#7d8a6a','Waldgrün','#3dff9a'],
+ [['terrakotta','rot','orange','rost'],'#b5583c','Terrakotta','#ff3d7f'],[['rosa','pink','rose'],'#d4a5a0','Altrosa','#ff3d7f'],[['lila','violett','lavendel','purple'],'#6b4b7a','Lavendel','#8a5cff'],
+ [['gelb','senf','gold','ocker'],'#e0c36a','Ocker','#ffb347'],[['schwarz','anthrazit'],'#3a3a40','Anthrazit',''],[['grau'],'#9aa3ad','Kalkweiß',''],[['weiß','creme'],'#f2efe9','Kalkweiß','#ffffff'],[['beige','sand'],'#c7b8a6','Sand',''],[['braun','nuss','leder'],'#8a6a4f','Sand','']];
+const IW=[['bed',['bett']],['sofa',['sofa','couch']],['desk',['schreibtisch','lernen','arbeiten','homeoffice','hausaufgaben']],['armchair',['sessel','leseecke']],['shelf',['regal','bücher','lesen']],['kommode',['kommode','stauraum']],
+ ['lamp',['lampe','licht']],['plant',['pflanze','pflanzen']],['rug',['teppich']],['poster',['bild','poster','kunst']],['mirror',['spiegel']],['curtain',['vorhang','gardine']],['beanbag',['sitzsack']],['led',['led','rgb','neon']]];
+const SLOT={bed:{x:.4,b:.93,wp:42},sofa:{x:.42,b:.92,wp:40},desk:{x:.38,b:.9,wp:34},armchair:{x:.73,b:.92,wp:19},beanbag:{x:.72,b:.95,wp:17},kommode:{x:.74,b:.88,wp:24},nacht:{x:.7,b:.88,wp:11},
+ shelf:{x:.88,b:.88,wp:16},plantR:{x:.9,b:.92,wp:13},lamp:{x:.11,b:.9,wp:8},plantL:{x:.1,b:.95,wp:11},rug:{x:.5,y:.88,wp:46},poster:{x:.3,y:.28,wp:11},mirror:{x:.7,y:.3,wp:12},curtain:{x:.93,top:.03,wp:14},led:{x:.4,y:.09,wp:42}};
+const SIDE=['armchair','beanbag','kommode','nacht'];
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rnd=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const lumH=h=>{const [r,g,b]=hx(h);return .299*r+.587*g+.114*b};
+const wallHex=n=>(WALLS.find(w=>w[0]===n)||WALLS[0])[1];
+const cname=h=>((COLS.concat(NEON)).find(c=>c[0]===h)||[0,'eigener Farbe'])[1];
+function parseVibe(t){t=t.toLowerCase();const sc={};for(const [k,ws] of Object.entries(STY))sc[k]=ws.filter(w=>t.includes(w)).length;
+  const styles=Object.keys(sc).filter(k=>sc[k]).sort((a,b)=>sc[b]-sc[a]);
+  const cols=CW.filter(([ws])=>ws.some(w=>t.includes(w)));
+  const items=IW.filter(([,ws])=>ws.some(w=>t.includes(w))).map(([k])=>k);
+  const tone=/dunkel|moody|nacht|düster/.test(t)?-1:/hell|luftig|freundlich/.test(t)?1:0;
+  return{styles,cols,items,tone,few:/wenig|minimal|leer|aufgeräumt/.test(t),many:/viel|voll|gemütlich/.test(t),plants:/pflanz|dschungel|grün|natur/.test(t)}}
+function pick(a,r){return a[Math.floor(r()*a.length)]}
+function buildDraft(V,style,kind,r,mix){
+  const T=TPL[style],W=cv.width,H=cv.height,cm=V.cols[0],ca=V.cols[1]||V.cols[0];
+  let walls=[...T.walls];if(mix)walls=walls.concat(TPL[mix].walls.slice(0,2));
+  walls.sort((a,b)=>lumH(wallHex(b))-lumH(wallHex(a)));
+  let wall;if(kind==='calm')wall=walls[0];else if(kind==='bold')wall=V.tone>0?walls[1]:walls[walls.length-1];
+  else if(cm&&kind==='match')wall=cm[2];else wall=V.tone<0?walls[walls.length-1]:V.tone>0?walls[0]:pick(walls,r);
+  if(kind==='bold'&&wall===(cm&&cm[2]))wall=walls[walls.length-2]||wall;
+  const main=kind!=='calm'&&cm&&cm[1]?cm[1]:pick(T.main,r), acc=ca&&kind!=='calm'?ca[1]:pick(T.acc,r), neon=(cm&&cm[3])||(ca&&ca[3])||pick(['#8a5cff','#00d1ff','#ff3d7f'],r);
+  const pool=new Set(T.x);if(mix)TPL[mix].x.forEach(x=>pool.add(x));V.items.forEach(x=>pool.add(x));if(V.plants)pool.add('plant');
+  const want=k=>V.items.includes(k);
+  const bigs=['bed','sofa','desk'].filter(want);let big=bigs[0]||(style==='gaming'?'desk':pick(mix&&r()<.5?TPL[mix].big:T.big,r));
+  const L=[];const add=(t,c,slot)=>L.push({t,c,slot:slot||t});
+  add(big,big==='desk'?T.wood:main);
+  const gaming=style==='gaming'||mix==='gaming'||want('desk')||big==='desk';
+  if(big==='desk'||(bigs.includes('desk'))){if(big!=='desk')add('desk',T.wood,'deskR');add('monitor',neon,big==='desk'?'mon':'monR');add('gchair',style==='gaming'?'#3a3a40':acc,big==='desk'?'chair':'chairR')}
+  else if(bigs[1])add(bigs[1],main==='#f2efe9'?acc:main,'sideBig');
+  const side=SIDE.filter(k=>want(k))[0]||SIDE.filter(k=>pool.has(k))[Math.floor(r()*9)%Math.max(1,SIDE.filter(k=>pool.has(k)).length)];
+  const sideBusy=L.some(o=>/R$|sideBig/.test(o.slot));
+  if(side&&!sideBusy&&kind!=='calm'||side&&want(side)&&!sideBusy)add(side,side==='kommode'||side==='nacht'?T.wood:acc);
+  const shelf=pool.has('shelf')&&(want('shelf')||r()<.75);
+  if(!sideBusy){if(shelf)add('shelf',T.wood,'shelf');else if(pool.has('plant'))add('plant',kind==='bold'?acc:'#f2efe9','plantR')}
+  if(pool.has('lamp')&&(want('lamp')||kind!=='calm'||V.tone<0))add('lamp',style==='industrial'||style==='gaming'?'#3a3a40':'#f2efe9','lamp');
+  else if(pool.has('plant')||V.plants)add('plant',acc,'plantL');
+  if(V.plants&&shelf&&!sideBusy&&!L.some(o=>o.slot==='plantL'))add('plant','#f2efe9','plantL');
+  const opt=(k,c,p)=>{if(pool.has(k)&&(want(k)||(kind==='bold'?r()<.85:kind==='calm'?r()<.2:r()<p)))add(k,c)};
+  if(!(V.few&&kind!=='bold')){opt('rug',kind==='bold'?acc:main==='#3a3a40'?'#9aa3ad':acc,.7);opt('poster',acc,.6);opt('mirror',T.wood==='#3a3a40'?'#3a3a40':'#c9a27a',.5);opt('curtain',main==='#3a3a40'?'#c7b8a6':main,.35)}
+  if(gaming||want('led'))opt('led',neon,.9);
+  const deskO={x:SLOT.desk.x,b:SLOT.desk.b,wp:SLOT.desk.wp},deskR={x:.74,b:.88,wp:26};
+  const items=L.map(({t,c,slot})=>{let S0=SLOT[slot]||SLOT[t],it=ITEMS[t];
+    if(slot==='deskR')S0=deskR;if(slot==='sideBig')S0={x:.76,b:.9,wp:t==='bed'?30:28};
+    if(slot==='mon'||slot==='monR'){const d=slot==='mon'?deskO:deskR,dh=d.wp/100*W*210/360;S0={x:d.x-.03,b:(d.b*H-dh+dh*62/210)/H,wp:d.wp*.46}}
+    if(slot==='chair'||slot==='chairR'){const d=slot==='chair'?deskO:deskR;S0={x:d.x+.07,b:Math.min(.99,d.b+.05),wp:d.wp*.38}}
+    const o={id:0,t,c,x:S0.x*W,y:0,wp:S0.wp,r:0,sk:0,sy:100,fl:0,b:100,wm:0,op:100,sh:it.k!=='flat'&&it.k!=='glow'?1:0,gl:it.g?70:0};
+    const hp=o.wp/100*W*it.h/it.w;o.y=S0.b?S0.b*H-hp/2:S0.top!=null?S0.top*H+hp/2:S0.y*H;o.y=Math.max(o.y,hp/2);if(t!=='led')autoLight(o);return o});
+  const order={rug:0,curtain:1,led:1,poster:1,mirror:1};items.sort((a,b)=>(order[a.t]??2)-(order[b.t]??2)||a.y-b.y);
+  const kn={match:'Wie beschrieben',bold:'Mutiger',calm:'Ruhiger',mix:'Mix'}[kind];
+  const names=[...new Set(items.filter(o=>!['led','monitor'].includes(o.t)).slice(0,4).map(o=>ITEMS[o.t].n+' '+cname(o.c)))];
+  return{title:(mix?TPL[style].n+' × '+TPL[mix].n:TPL[style].n)+' · '+kn,wall,items,desc:names.join(', ')}}
+let drafts=[],round=0,lastV=null;
+const loaded=img=>img.ok?Promise.resolve():new Promise(res=>{img.addEventListener('load',res,{once:true});img.addEventListener('error',res,{once:true})});
+function makeDrafts(next){const txt=$('#vibe').value.trim();round=next?round+1:0;const V=parseVibe(txt);lastV=V;const r=rnd(hash(txt)+round*7919);
+  let st=V.styles.length?V.styles:['cozy','skandi','minimal'];const a=st[0],b=st[1]||Object.keys(TPL).filter(k=>k!==a)[Math.floor(r()*5)];
+  const plan=[[a,'match'],[a,'bold'],[a,'calm'],[a,'mix',b]];
+  if(round%2)plan.reverse();
+  drafts=plan.map(([s,k,m])=>buildDraft(V,s,k,r,m));
+  const sn=V.styles.map(k=>TPL[k].n),cn=[...new Set(V.cols.map(c=>c[2]))],inn=V.items.map(k=>ITEMS[k].n);
+  $('#seen').innerHTML=txt&&(sn.length||cn.length||inn.length)?'<b>Erkannt:</b> '+[sn.join(', '),cn.length&&'Farben '+cn.join(', '),inn.length&&'gewünscht: '+inn.join(', '),V.tone<0&&'eher dunkel',V.tone>0&&'eher hell'].filter(Boolean).map(esc).join(' · '):'<span class="mut">Nichts Bestimmtes erkannt – hier ein paar Allrounder. Nenn z. B. Stil, Farben oder Möbel.</span>';
+  previews()}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function previews(){const my=drafts;$('#drafts').innerHTML=my.map((d,i)=>`<article class="dr" data-i="${i}"><img alt="Entwurf ${i+1}"><div><h3>${esc(d.title)}</h3><small>${esc(d.desc)}</small><span class="wl"><i style="background:${wallHex(d.wall)}"></i>Wand: ${d.wall}</span><button class="btn pri" data-apply="${i}">Übernehmen</button><button class="btn" data-wall="${i}">Nur Wandfarbe</button></div></article>`).join('');
+  await Promise.all(my.flatMap(d=>d.items.map(o=>loaded(itemImg(o.t,o.c)))));if(my!==drafts)return;
+  const keep=S.items,s=sel;const th=mk(400,Math.round(400*cv.height/cv.width)),tx=th.getContext('2d');
+  my.forEach((d,i)=>{S.items=d.items;sel=null;render(true);tx.drawImage(cv,0,0,th.width,th.height);const im=$(`.dr[data-i="${i}"] img`);if(im)im.src=th.toDataURL('image/jpeg',.8)});
+  S.items=keep;sel=s;need()}
+$('#gen').addEventListener('click',()=>{makeDrafts(0);$('#seen').scrollIntoView({block:'nearest',behavior:'smooth'})});
+$('#more').addEventListener('click',()=>makeDrafts(1));
+const EX=['Gemütlich mit vielen Pflanzen','Dunkles Gaming-Setup mit lila LEDs','Hell und clean, Skandi mit Holz','Boho Sommer-Vibe in Terrakotta','Loft mit Beton-Look und Sofa','Ruhig in Salbeigrün zum Lernen'];
+$('#ex').innerHTML=EX.map(e=>`<button>${e}</button>`).join('');
+$('#ex').addEventListener('click',e=>{if(e.target.tagName!=='BUTTON')return;$('#vibe').value=e.target.textContent;makeDrafts(0)});
+$('#drafts').addEventListener('click',e=>{const a=e.target.dataset.apply,w=e.target.dataset.wall;
+  if(a!=null){const d=drafts[+a];push();S.items=d.items.map(o=>({...o,id:++uid}));sel=null;renderProps();pcolor=wallHex(d.wall);renderWalls();$$('.dr').forEach(x=>x.classList.toggle('on',x.dataset.i===a));need();
+    toast('Übernommen! Für die Wandfarbe '+d.wall+': Tab „Wand“ öffnen und auf die Wand tippen.')}
+  if(w!=null){const d=drafts[+w];pcolor=wallHex(d.wall);renderWalls();setPmode('fill');setTab('farbe');toast(d.wall+' gewählt – tippe jetzt auf die Wand.')}});
+
+/* ---------- Foto laden ---------- */
+function setBase(src){const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,k=Math.min(1,1600/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k);
+  orig=mk(w,h);orig.getContext('2d').drawImage(src,0,0,w,h);cv.width=w;cv.height=h;emask=mk(w,h);S={work:clone(orig),paint:mk(w,h),items:[]};hist=[];sel=null;$('#undo').disabled=true;computeStats();renderProps();renderTips();need()}
+function loadFile(f){if(!f||!f.type.startsWith('image/'))return toast('Bitte ein Foto auswählen.');const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{setBase(img);URL.revokeObjectURL(url);$('#demo').hidden=true;if(drafts.length)makeDrafts(0);toast('Foto geladen. Beschreib deinen Vibe oder leg direkt los.')};
+  img.onerror=()=>toast('Das Bild ließ sich nicht öffnen. Versuch es als JPG oder PNG.');img.src=url}
+$('#file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+const stg=$('#stage');stg.addEventListener('dragover',e=>{e.preventDefault();stg.classList.add('drop')});stg.addEventListener('dragleave',()=>stg.classList.remove('drop'));
+stg.addEventListener('drop',e=>{e.preventDefault();stg.classList.remove('drop');loadFile(e.dataTransfer.files[0])});
+
+/* ---------- Vorher / Speichern ---------- */
+const bf=$('#before');bf.addEventListener('pointerdown',e=>{e.preventDefault();showOrig=1;need()});['pointerup','pointerleave','pointercancel'].forEach(t=>bf.addEventListener(t,()=>{showOrig=0;need()}));
+bf.addEventListener('contextmenu',e=>e.preventDefault());
+let omode='after';
+function makeOut(){const s=sel;sel=null;render(true);sel=s;let c=cv;
+  if(omode==='both'){const w=cv.width,h=cv.height,side=w<h,gap=Math.round(w*.02),o=mk(side?w*2+gap:w,side?h:h*2+gap),x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,o.width,o.height);
+    x.drawImage(orig,0,0);x.drawImage(cv,side?w+gap:0,side?0:h+gap);const fs=Math.round(Math.max(w,h)*.04);x.font=`700 ${fs}px "Familjen Grotesk",Inter,sans-serif`;
+    [['Vorher',0,0],['Nachher',side?w+gap:0,side?0:h+gap]].forEach(([t,ox,oy])=>{const tw=x.measureText(t).width;x.fillStyle='rgba(34,26,48,.85)';x.fillRect(ox+fs*.5,oy+fs*.5,tw+fs,fs*1.6);x.fillStyle='#fff';x.fillText(t,ox+fs,oy+fs*1.75)});c=o}
+  try{$('#outimg').src=c.toDataURL('image/jpeg',.92)}catch(e){toast('Speichern hat nicht geklappt.')}need()}
+$('#save').addEventListener('click',()=>{makeOut();$('#dlg').hidden=false;$('#dlgclose').focus()});
+$$('#outmode button').forEach(b=>b.addEventListener('click',()=>{omode=b.dataset.o;$$('#outmode button').forEach(x=>x.setAttribute('aria-pressed',x===b));makeOut()}));
+$('#dlgclose').addEventListener('click',()=>$('#dlg').hidden=true);
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlg').hidden=true});
+$('#undo').addEventListener('click',undo);
+
+/* ---------- Beispielzimmer ---------- */
+function demoRoom(){const w=1400,h=1000,c=mk(w,h),x=c.getContext('2d');const P=(pts,f)=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=f;x.fill()};
+  const lg=(x0,y0,x1,y1,a,b)=>{const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+  P([[0,0],[w,0],[1180,40],[220,40]],'#f3f0eb');
+  P([[220,40],[1180,40],[1180,660],[220,660]],lg(0,40,0,660,'#e8e2d8','#d6cec1'));
+  P([[0,0],[220,40],[220,660],[0,1000]],lg(0,0,220,0,'#b9ae9e','#cdc4b6'));
+  P([[w,0],[1180,40],[1180,660],[w,1000]],lg(w,0,1180,0,'#c4baab','#d4ccbf'));
+  x.save();x.beginPath();x.moveTo(220,660);x.lineTo(1180,660);x.lineTo(w,h);x.lineTo(0,h);x.closePath();x.clip();
+  for(let i=-16;i<16;i++){const tone=[ '#a67a52','#9d7149','#ad8259','#a2764d'][(i+32)%4];P([[700+i*42,660],[700+(i+1)*42,660],[700+(i+1)*132,h],[700+i*132,h]],tone)}
+  for(let k=0;k<14;k++){const y=660+(h-660)*Math.pow(k/14,1.6);x.fillStyle='rgba(50,30,15,.12)';x.fillRect(0,y,w,2)}
+  x.fillStyle=lg(0,660,0,h,'rgba(30,20,10,.28)','rgba(30,20,10,0)');x.fillRect(0,660,w,h-660);
+  P([[760,700],[1040,700],[1160,900],[860,900]],'rgba(255,248,230,.16)');x.restore();
+  x.fillStyle='#f5f2ed';x.fillRect(220,642,960,18);
+  x.fillStyle='#f7f5f1';x.fillRect(748,128,304,344);x.fillStyle=lg(0,140,0,460,'#cfe2ee','#eef5f8');x.fillRect(764,144,272,312);x.fillStyle='#f7f5f1';x.fillRect(894,144,12,312);x.fillRect(764,294,272,12);
+  x.fillStyle='rgba(0,0,0,.06)';x.fillRect(748,472,304,10);
+  const sh=x.createRadialGradient(700,350,200,700,350,900);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=sh;x.fillRect(0,0,w,h);
+  return c}
+
+/* ---------- Start ---------- */
+renderWalls();setPmode('fill');setBase(demoRoom());
+const b1=addItem('bed','#7d8a6a');b1.x=540;b1.wp=44;b1.y=905-b1.wp/100*1400*230/400/2;autoLight(b1);
+const p1=addItem('plant','#f2efe9');p1.x=1150;p1.y=840-p1.wp/100*1400*310/210/2;autoLight(p1);
+const p2=addItem('poster','#b5583c');p2.x=400;p2.y=250;
+const n1=addItem('nacht','#c9a27a');n1.x=930;n1.y=820-n1.wp/100*1400*160/140/2;autoLight(n1);
+hist=[];$('#undo').disabled=true;sel=null;renderProps();renderTips();
+$('#vibe').value='gemütlich, warmes Licht, viele Pflanzen';makeDrafts(0);setTab('ideen');
+}
+</script>
+</body>
+</html>

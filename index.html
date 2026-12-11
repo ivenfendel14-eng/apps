@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ivens Apps</title>
+<style>
+  :root { --bg:#0f1220; --card:#1a1f35; --line:#2b3254; --text:#eef1fb; --mute:#9aa3c4; --acc:#5b8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:960px; margin:0 auto; padding:32px 18px 60px; }
+  h1 { font-size:30px; margin:0 0 6px; }
+  p.sub { color:var(--mute); margin:0 0 26px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+  a.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; color:inherit; text-decoration:none; transition:transform .12s, border-color .12s; }
+  a.card:hover { transform:translateY(-2px); border-color:var(--acc); }
+  .ic { font-size:34px; }
+  .t { font-weight:700; font-size:17px; margin:8px 0 4px; }
+  .d { color:var(--mute); font-size:14px; line-height:1.4; }
+  .note { display:inline-block; margin-top:8px; font-size:12px; color:#ffcf6b; }
+  footer { margin-top:34px; color:var(--mute); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ivens Apps</h1>
+  <p class="sub">Alle meine kleinen Projekte. Tippe auf eine App, um sie zu öffnen.</p>
+  <div class="grid">
+    <a class="card" href="schachfeld/"><div class="ic">♟️</div><div class="t">Schachfeld</div><div class="d">Schach mit Bots, Rating und 1 gegen 1 mit Freunden. Läuft offline.</div></a>
+    <a class="card" href="huegel-raser/"><div class="ic">🚙</div><div class="t">Hügel-Raser</div><div class="d">Auto-Spiel über Hügel, mit Rennen, Bots und Garage.</div></a>
+    <a class="card" href="laender-quiz/"><div class="ic">🌍</div><div class="t">Länder-Quiz</div><div class="d">Teste dein Wissen über Länder.</div></a>
+    <a class="card" href="gym-tracker/"><div class="ic">🏋️</div><div class="t">Gym Tracker</div><div class="d">Trainings und Gewichte festhalten.</div></a>
+    <a class="card" href="wecker/"><div class="ic">⏰</div><div class="t">Sanfter Wecker</div><div class="d">Ein Wecker, der langsam lauter wird.</div></a>
+    <a class="card" href="handschrift/"><div class="ic">✍️</div><div class="t">Meine Handschrift</div><div class="d">Text in deine eigene Handschrift verwandeln.</div></a>
+    <a class="card" href="karteo/"><div class="ic">🗂️</div><div class="t">Karteo Lernkarten</div><div class="d">Lernkarten zum Üben.</div><span class="note">KI-Karten nur in Claude</span></a>
+    <a class="card" href="clip-maschine/"><div class="ic">🎬</div><div class="t">Clip-Maschine</div><div class="d">Clips fürs Handy und iPad schneiden.</div></a>
+    <a class="card" href="vinted-inserat/"><div class="ic">🏷️</div><div class="t">Vinted Inserat-Generator</div><div class="d">Schnell gute Inserate schreiben.</div><span class="note">KI-Texte nur in Claude</span></a>
+    <a class="card" href="trendradar/"><div class="ic">📈</div><div class="t">Trendradar Mode</div><div class="d">Mode-Trends im Blick behalten.</div><span class="note">KI-Suche nur in Claude</span></a>
+    <a class="card" href="raumprobe/"><div class="ic">🛋️</div><div class="t">Raumprobe</div><div class="d">Wandfarben und Möbel im Raum ausprobieren.</div></a>
+    <a class="card" href="https://claude.ai/artifact/RKzoCYPJuHywMF43jzUkWz"><div class="ic">📊</div><div class="t">Folienwerk</div><div class="d">Präsentationen mit Quellen und Bildern.</div><span class="note">Läuft nur in Claude</span></a>
+  </div>
+  <footer>Daten bleiben auf deinem Gerät gespeichert.</footer>
+</main>
+</body>
+</html>
