@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --color-tinte: #14253d;
+  --color-schiefer: #51627a;
+  --color-linie: #cfd9e4;
+  --color-nebel: #edf2f7;
+  --color-lotse: #1c4f82;
+  --color-lotse-tief: #143c64;
+  --color-rot: #b3261e;
+  --color-gelb: #e0a100;
+  --color-gruen: #25794b;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #fff;
+  color: var(--color-tinte);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lotse);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .knopf,
+  .knopf-voll,
+  .knopf-rand {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-center font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .knopf-voll {
+    @apply bg-lotse text-white hover:bg-lotse-tief;
+  }
+  .knopf-rand {
+    @apply border border-schiefer/50 bg-white text-tinte hover:border-lotse hover:bg-nebel;
+  }
+}
+
+/* Lesezeile, die beim Auswerten über das Blatt läuft */
+@keyframes lesen {
+  from { top: 6%; }
+  to { top: 92%; }
+}
+.lesezeile {
+  animation: lesen 2.2s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesezeile { animation: none; top: 50%; }
+}
