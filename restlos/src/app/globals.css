@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Familjen Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-stift: "Shantell Sans Variable", ui-rounded, system-ui, sans-serif;
+
+  --color-creme: #fbf8ee;
+  --color-papier: #fffefa;
+  --color-linie: #dcdcc9;
+  --color-salbei-100: #e4ebdc;
+  --color-salbei-200: #cbd8c0;
+  --color-salbei-300: #a9bd9d;
+  --color-salbei-700: #48614a;
+  --color-tinte: #24352a;
+  --color-tinte-hell: #56655a;
+  --color-terrakotta: #b34a2a;
+  --color-terrakotta-dunkel: #953a1e;
+  --color-terrakotta-hell: #f6dfd2;
+  --color-klebeband: #f3e2ae;
+}
+
+html {
+  background: var(--color-creme);
+  color: var(--color-tinte);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-terrakotta);
+  outline-offset: 2px;
+}
+
+h1:focus {
+  outline: none;
+}
+
+button:not(:disabled),
+label[for] {
+  cursor: pointer;
+}
+
+/* Ein Streifen Klebeband mit Filzstift-Schrift, wie auf Dosen in der Restaurantküche. */
+.klebeband {
+  font-family: var(--font-stift);
+  background: var(--color-klebeband);
+  clip-path: polygon(
+    0 0, 100% 0, calc(100% - 4px) 17%, 100% 34%, calc(100% - 4px) 50%, 100% 67%, calc(100% - 4px) 84%, 100% 100%,
+    0 100%, 4px 84%, 0 67%, 4px 50%, 0 34%, 4px 17%
+  );
+}
+.klebeband:nth-child(3n) {
+  rotate: -1.2deg;
+}
+.klebeband:nth-child(4n + 1) {
+  rotate: 0.9deg;
+}
+/* clip-path schneidet den normalen Fokusrahmen ab, deshalb innen zeichnen. */
+.klebeband:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Kühlschrankböden: Jede Reihe ist 3.5rem hoch und steht auf einer Glasplatte. */
+.boeden {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 4px),
+    var(--color-salbei-300) calc(100% - 4px),
+    var(--color-salbei-200) 100%
+  );
+  background-size: 100% 3.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
