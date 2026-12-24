@@ -4,6 +4,7 @@ const html = htm.bind((t, p, ...c) => {
   if (typeof t === 'string' && p && 'class' in p) { const { class: k, ...r } = p; p = { ...r, className: k }; }
   return React.createElement(t, p, ...c);
 });
+const DUNKEL = '#17120f', AKZENT = ['#ff8a65', '#ff8a65'];
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -76,9 +77,9 @@ function laden() { try { return { ...START, ...JSON.parse(localStorage.getItem(L
 function sichern(db) { try { localStorage.setItem(LAGER, JSON.stringify(db)); return true; } catch { return false; } }
 
 const STUFEN = {
-  f: { name: 'Familie', text: 'Harmlos und witzig, für alle', icon: 'Baby', farbe: ['#ffe14d', '#ff9f1c'] },
-  s: { name: 'Freunde', text: 'Lustig und leicht frech, ab 14', icon: 'Users', farbe: ['#5ff2c0', '#12b5a6'] },
-  w: { name: 'Wild', text: 'Mutig, ehrlich, richtig schwer', icon: 'Flame', farbe: ['#ff9a5a', '#ff3d6e'] }
+  f: { name: 'Familie', text: 'Harmlos und witzig, für alle', icon: 'Baby', farbe: AKZENT },
+  s: { name: 'Freunde', text: 'Lustig und leicht frech, ab 14', icon: 'Users', farbe: AKZENT },
+  w: { name: 'Wild', text: 'Mutig, ehrlich, richtig schwer', icon: 'Flame', farbe: AKZENT }
 };
 const AVATARE = ['🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '🐯', '🐵', '🐧', '🦖', '🐲', '🦈', '🤖', '👽', '👻', '🤠', '🥷', '🧙', '🧛', '🦸', '😎', '🤡', '🍕', '🔥'];
 
@@ -100,26 +101,25 @@ function stapel(sp, db, x) {
 }
 
 // ---------- Bausteine ----------
-const verlauf = f => ({ backgroundImage: `linear-gradient(145deg, ${f[0]}, ${f[1]})` });
-const DUNKEL = '#1b0d12';
+const verlauf = f => ({ background: f[0] });
 
 function Knopf({ farbe, icon, children, klein, leer, style, class: k = '', ...rest }) {
-  const st = leer ? {} : { ...verlauf(farbe || ['#ffd84a', '#ff8a3d']), color: DUNKEL };
-  return html`<button ...${rest} style=${{ ...st, ...style }} class=${`druck flex items-center justify-center gap-2 rounded-2xl font-bold disabled:opacity-40 ${klein ? 'min-h-11 px-4 text-base' : 'min-h-14 px-5 text-lg w-full'} ${leer ? 'bg-karte text-hell border border-kante' : ''} ${k}`}>
+  const st = leer ? {} : { ...verlauf(farbe || AKZENT), color: DUNKEL };
+  return html`<button ...${rest} style=${{ ...st, ...style }} class=${`druck flex items-center justify-center gap-2 rounded-2xl font-medium disabled:opacity-40 ${klein ? 'min-h-11 px-4 text-base' : 'min-h-14 px-5 text-lg w-full'} ${leer ? 'bg-karte text-hell border border-kante' : ''} ${k}`}>
     ${icon && html`<${Icon} n=${icon} s=${klein ? 18 : 22} />`}${children}</button>`;
 }
 function Bild({ p, s = 56 }) {
   return html`<span class="grid place-items-center overflow-hidden rounded-full bg-kante shrink-0" style=${{ width: s, height: s, fontSize: s * .55, lineHeight: 1 }}>
     ${p.foto ? html`<img src=${p.foto} alt="" class="w-full h-full object-cover" draggable="false" />` : p.avatar}</span>`;
 }
-const Titel = ({ children, class: k = '' }) => html`<h2 class=${`font-big text-4xl leading-none text-balance ${k}`}>${children}</h2>`;
+const Titel = ({ children, class: k = '' }) => html`<h2 class=${`font-bold text-2xl leading-snug text-balance ${k}`}>${children}</h2>`;
 const Seite = ({ children, class: k = '' }) => html`<div class=${`rein flex flex-1 flex-col gap-5 ${k}`}>${children}</div>`;
 const TEAMFARBEN = ['#ff6b8a', '#4fd8ff', '#ffe14d', '#7df07a'];
 
 function Dialog({ titel, children, zu }) {
   useEffect(() => { const f = e => e.key === 'Escape' && zu(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   return html`<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70" onClick=${e => e.target === e.currentTarget && zu()}>
-    <div role="dialog" aria-modal="true" aria-label=${titel} class="rein w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-karte p-5 flex flex-col gap-4">
+    <div role="dialog" aria-modal="true" aria-label=${titel} class="rein w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-karte p-5 flex flex-col gap-4">
       <div class="flex items-center justify-between gap-3"><${Titel}>${titel}<//><button aria-label="Schließen" onClick=${zu} class="grid place-items-center size-11 rounded-full bg-kante"><${Icon} n="X" /></button></div>
       ${children}</div></div>`;
 }
@@ -136,9 +136,9 @@ function Halten({ farbe, children, onGesehen }) {
   }, []);
   return html`<button data-halten onPointerDown=${e => { e.preventDefault(); oeffnen(); }} onContextMenu=${e => e.preventDefault()}
     onKeyDown=${e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) oeffnen(); } }} onKeyUp=${zu}
-    class="halten w-full flex-1 min-h-72 rounded-3xl p-6 flex flex-col items-center justify-center gap-4 text-center border-2 border-kante"
-    style=${auf ? { ...verlauf(farbe), color: DUNKEL, borderColor: 'transparent' } : { background: '#2c1c22' }}>
-    ${auf ? children : html`<${Icon} n="Fingerprint" s=${84} w=${1.5} /><span class="text-xl font-bold">Gedrückt halten zum Aufdecken</span><span class="text-matt">Beim Loslassen ist alles wieder verdeckt</span>`}
+    class="halten w-full flex-1 min-h-72 rounded-2xl p-6 flex flex-col items-center justify-center gap-4 text-center border-2 border-kante"
+    style=${{ background: auf ? '#2b2b31' : '#1f1f23', borderColor: auf ? farbe[0] : '#34343b' }}>
+    ${auf ? children : html`<${Icon} n="Fingerprint" s=${64} w=${1.5} /><span class="text-lg font-medium">Gedrückt halten zum Aufdecken</span><span class="text-matt">Beim Loslassen ist alles wieder verdeckt</span>`}
   </button>`;
 }
 
@@ -202,7 +202,7 @@ function Diskussion({ min, farbe, text, weiter }) {
   const [rest] = useUhr(min * 60, l, () => { setZuEnde(true); Ton.gong(); vibriere(400); });
   return html`<${Seite} class="items-center text-center"><${Titel}>${zuEnde ? 'Zeit ist um!' : 'Diskutiert!'}<//>
     <p class="text-lg text-matt max-w-md">${text}</p>
-    <div class="font-big text-[7rem] leading-none tabular-nums my-auto" style=${{ color: farbe[0] }} aria-live="off">${alsZeit(rest)}</div>
+    <div class="font-bold text-7xl tabular-nums my-auto" style=${{ color: farbe[0] }} aria-live="off">${alsZeit(rest)}</div>
     ${!zuEnde && html`<${Knopf} leer=${true} icon=${l ? 'Pause' : 'Play'} onClick=${() => setL(!l)}>${l ? 'Pause' : 'Weiter'}<//>`}
     <${Knopf} farbe=${farbe} icon="Vote" onClick=${weiter}>Zur Abstimmung<//><//>`;
 }
