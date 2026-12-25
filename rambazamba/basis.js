@@ -26,6 +26,7 @@ const Ton = {
   an() {
     if (this.stumm) return null;
     try {
+      if (!this.ac) try { navigator.audioSession.type = 'playback'; } catch {} // Ton auch bei stummem iPhone
       this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)();
       if (this.ac.state === 'suspended') this.ac.resume().catch(() => {});
       return this.ac;
@@ -57,6 +58,20 @@ const Ton = {
   gong() { this.ton(196, 1.6, 'sine', .35); this.ton(294, 1.2, 'sine', .15); }
 };
 const vibriere = m => { try { navigator.vibrate && navigator.vibrate(m); } catch {} };
+// iPhones kennen navigator.vibrate nicht. Ein unsichtbarer Schalter gibt dort je nach iOS-Version ein kurzes Klopfen.
+let klopfer = null;
+function klopfe(abstaende) {
+  if (navigator.vibrate) return;
+  try {
+    if (!klopfer) { klopfer = document.createElement('label'); klopfer.setAttribute('aria-hidden', 'true'); klopfer.style.cssText = 'position:fixed;left:-99px;opacity:0;pointer-events:none'; klopfer.innerHTML = '<input type="checkbox" switch tabindex="-1">'; document.body.append(klopfer); }
+    abstaende.forEach(ms => setTimeout(() => klopfer.click(), ms));
+  } catch {}
+}
+// Richtig: ein langes Brummen und hoher Ton. Übersprungen: zweimal kurz und tiefer Ton.
+const Signal = {
+  richtig() { vibriere(450); klopfe([0, 60, 120, 180, 240, 300, 360, 420]); Ton.ton(784, .16, 'triangle', .5); Ton.ton(1175, .16, 'triangle', .5, .12); Ton.ton(1568, .4, 'triangle', .5, .24); },
+  weiter() { vibriere([110, 130, 110]); klopfe([0, 240]); Ton.ton(210, .16, 'square', .3); Ton.ton(165, .24, 'square', .3, .24); }
+};
 addEventListener('pointerdown', () => Ton.an());
 
 // ---------- Erzählstimme ----------

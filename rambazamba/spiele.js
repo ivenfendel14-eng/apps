@@ -133,22 +133,60 @@ async function kippenAn() {
   try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') return false; } catch { return false; }
   return new Promise(r => { const f = e => { if (e.beta != null) { fertig(true); } }; const fertig = v => { removeEventListener('deviceorientation', f); clearTimeout(t); r(v); }; const t = setTimeout(() => fertig(false), 1200); addEventListener('deviceorientation', f); });
 }
+// Lage des Handys: hoch = wohin zeigt der Bildschirm (1 = zur Decke, -1 = zum Boden), seite = welche lange Kante ist oben
+function lage(e) {
+  const r = Math.PI / 180, cb = Math.cos(e.beta * r);
+  return { hoch: cb * Math.cos(e.gamma * r), seite: -cb * Math.sin(e.gamma * r) };
+}
+// Legt den Inhalt immer quer, auch wenn das Handy die Drehung gesperrt hat
+function Quer({ children, grund = '#141416', dreh = 1 }) {
+  const mass = () => ({ b: innerWidth, h: innerHeight });
+  const [m, setM] = useState(mass);
+  useEffect(() => { const f = () => setM(mass()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  const hochkant = m.h > m.b;
+  return html`<div class="fixed inset-0 z-30 overflow-hidden" style=${{ background: grund }}><div data-quer class="absolute left-1/2 top-1/2 flex flex-col" style=${{ width: hochkant ? m.h : m.b, height: hochkant ? m.b : m.h, transform: `translate(-50%,-50%)${hochkant ? ` rotate(${90 * dreh}deg)` : ''}` }}>${children}</div></div>`;
+}
+// Schrift so groß, dass das längste Wort in eine Zeile passt
+const querSchrift = (t, knoepfe) => `min(${(86 / (Math.max(5, ...t.split(/[\s-]+/).map(w => w.length)) * .66)).toFixed(1)}vmax, ${(t.split(' ').length > 2 ? [18, 14] : [25, 19])[+knoepfe]}vmin)`;
+
 function Zeitspiel({ tabu, players, farbe, opt, ende, teams, mem }) {
   const { ziehen } = useApp();
   const [reihe] = useState(() => { const s = (mem.current.start || 0) % players.length; mem.current.start = s + 1; return [...players.slice(s), ...players.slice(0, s)]; });
-  const [i, setI] = useState(0), [ph, setPh] = useState('bereit'), [k, setK] = useState(null), [liste, setListe] = useState([]), [pkt, setPkt] = useState({}), [z, setZ] = useState(3), [kipp, setKipp] = useState(kippErlaubt ? 'an' : '');
+  const [i, setI] = useState(0), [ph, setPh] = useState('bereit'), [k, setK] = useState(null), [liste, setListe] = useState([]), [pkt, setPkt] = useState({}), [z, setZ] = useState(3), [kipp, setKipp] = useState(kippErlaubt ? 'an' : ''), [blitz, setBlitz] = useState(null), [dreh, setDreh] = useState(1);
   const p = reihe[i], sp = tabu ? 'tabu' : 'stirn';
   const [rest, setRest] = useUhr(opt.zeit, ph === 'los', () => { Ton.gong(); vibriere(500); setPh('fertig'); });
   useEffect(() => { if (ph !== 'zaehlen') return; if (z === 0) { Ton.richtig(); setK(ziehen(sp)); setPh('los'); return; } Ton.tick(); const t = setTimeout(() => setZ(z - 1), 800); return () => clearTimeout(t); }, [ph, z]);
-  const werten = w => { if (ph !== 'los' || !k) return; w === 1 ? Ton.richtig() : w === -1 ? Ton.falsch() : Ton.tipp(); vibriere(w === 1 ? 60 : [60, 40, 60]); setListe([...liste, [k.t[0], w]]); setK(ziehen(sp)); };
+  const blitzUhr = useRef(); useEffect(() => () => clearTimeout(blitzUhr.current), []);
+  const werten = w => {
+    if (ph !== 'los' || !k || blitz) return;
+    setListe([...liste, [k.t[0], w]]);
+    if (tabu) { w === 1 ? Ton.richtig() : w === -1 ? Ton.falsch() : Ton.tipp(); vibriere(w === 1 ? 60 : [60, 40, 60]); setK(ziehen(sp)); return; }
+    w === 1 ? Signal.richtig() : Signal.weiter(); setBlitz(w === 1 ? 'richtig' : 'weiter');
+    blitzUhr.current = setTimeout(() => { setBlitz(null); setK(ziehen(sp)); }, 750);
+  };
   const neu = useRef(); neu.current = werten;
+  // Sensor: vor dem Start warten, bis das Handy an der Stirn ist, danach auf Kippen achten
   useEffect(() => {
-    if (tabu || ph !== 'los' || kipp !== 'an') return;
-    let bereit = false;
-    const f = e => { if (e.beta == null) return; const r = Math.PI / 180, nz = Math.cos(e.beta * r) * Math.cos(e.gamma * r);
-      if (Math.abs(nz) < .35) bereit = true; else if (bereit && nz < -.65) { bereit = false; neu.current(1); } else if (bereit && nz > .65) { bereit = false; neu.current(0); } };
+    if (tabu || kipp !== 'an' || !['stirn', 'zaehlen', 'los'].includes(ph)) return;
+    let bereit = false, ruhig = 0;
+    const f = e => {
+      if (e.beta == null) return; const { hoch, seite } = lage(e);
+      if (Math.abs(seite) > .6) setDreh(seite > 0 ? 1 : -1);
+      if (ph === 'stirn') { ruhig = Math.abs(hoch) < .4 && Math.abs(seite) > .75 ? ruhig || Date.now() : 0; if (ruhig && Date.now() - ruhig > 500) { ruhig = 0; setPh('zaehlen'); } return; }
+      if (ph !== 'los') return;
+      if (Math.abs(hoch) < .4) bereit = true;
+      else if (bereit && hoch < -.65) { bereit = false; neu.current(1); }
+      else if (bereit && hoch > .65) { bereit = false; neu.current(0); }
+    };
     addEventListener('deviceorientation', f); return () => removeEventListener('deviceorientation', f);
   }, [ph, kipp]);
+  const start = async () => {
+    setZ(3); setRest(opt.zeit); setListe([]); setBlitz(null);
+    if (tabu) return setPh('zaehlen');
+    let an = kipp === 'an';
+    if (!an && kipp !== 'aus' && !window.claude) { setKipp('…'); an = await kippenAn(); kippErlaubt = an; setKipp(an ? 'an' : 'aus'); }
+    setPh(an ? 'stirn' : 'zaehlen');
+  };
   const summe = liste.reduce((s, x) => s + x[1], 0);
   const abschluss = () => {
     const alle = { ...pkt, [p.id]: summe }, da = reihe.filter(x => x.id in alle);
@@ -159,13 +197,19 @@ function Zeitspiel({ tabu, players, farbe, opt, ende, teams, mem }) {
     const gleich = w.length === da.length && da.length > 1;
     ende({ titel: gleich ? 'Gleichstand!' : `${teams ? 'Team ' + (teams[w[0].id] + 1) : namen(w)} gewinnt!`, text: '', sieger: gleich ? [] : w, verlierer: gleich ? [] : ohne(da, w), extra: html`<ol class="grid gap-1 text-left">${zeilen.map(([n, v]) => html`<li key=${n} class="flex justify-between gap-6"><span>${n}</span><b>${v} Punkte</b></li>`)}</ol>` });
   };
-  if (ph === 'bereit') return html`<${Seite}><${Karte} farbe=${farbe} class="flex-1"><${Bild} p=${p} s=${120} /><${Gross}>${p.name}<//><span class="text-xl">${tabu ? 'erklärt gleich. Die anderen raten.' : 'hält das Handy an die Stirn. Die anderen erklären oder spielen vor.'}</span><//>
-    ${!tabu && (kipp === 'an' ? html`<p class="text-center text-matt">Kippen ist an: nach unten = richtig, nach oben = passen.</p>` : html`<${Knopf} leer=${true} icon="Smartphone" onClick=${async () => { setKipp('…'); const ok = await kippenAn(); kippErlaubt = ok; setKipp(ok ? 'an' : 'aus'); }}>${kipp === '…' ? 'Prüfe Sensor …' : 'Kipp-Steuerung einschalten'}<//>${kipp === 'aus' && html`<p class="text-center text-matt">Kippen geht hier nicht. Nutzt einfach die großen Flächen links und rechts.</p>`}`)}
-    <${Knopf} farbe=${farbe} icon="Play" onClick=${() => { setZ(3); setRest(opt.zeit); setListe([]); setPh('zaehlen'); }}>Los geht’s<//><//>`;
-  if (ph === 'zaehlen') return html`<${Seite} class="items-center justify-center"><div key=${z} class="plopp font-bold text-8xl" style=${{ color: farbe[0] }}>${z || 'Los!'}</div><//>`;
-  if (ph === 'los' && !tabu) return html`<div class="fixed inset-0 z-30 flex flex-col" style=${{ background: '#141416' }}>
-    <div class="flex-1 min-h-0 flex flex-col items-center justify-center gap-2 p-6 text-center"><span class="font-bold text-2xl tabular-nums">${rest}</span><span key=${k.t[0]} lang="de" class="plopp font-bold leading-tight text-balance max-w-full hyphens-auto [overflow-wrap:anywhere]" style=${{ fontSize: 'min(13vw, 18vh, 6rem)' }}>${k.t[0]}</span></div>
-    <div class="grid grid-cols-2 h-2/5"><button onClick=${() => werten(0)} class="druck flex flex-col items-center justify-center gap-2 text-2xl font-bold bg-[#c93d4d] text-white"><${Icon} n="X" s=${52} />Passen</button><button onClick=${() => werten(1)} class="druck flex flex-col items-center justify-center gap-2 text-2xl font-bold bg-[#58c98a] text-[#17120f]"><${Icon} n="Check" s=${52} />Richtig</button></div></div>`;
+  if (ph === 'bereit') return html`<${Seite}><${Karte} farbe=${farbe} class="flex-1"><${Bild} p=${p} s=${110} /><${Gross}>${p.name}<//><span class="text-lg">${tabu ? 'erklärt gleich. Die anderen raten.' : 'hält das Handy quer an die Stirn. Die anderen erklären oder spielen vor.'}</span>
+      ${!tabu && html`<div class="w-full grid gap-2 text-left border-t border-kante pt-4"><p class="flex items-center gap-3"><${Icon} n="ArrowDown" s=${22} color="#58c98a" /><span><b>Nach unten nicken:</b> richtig</span></p><p class="flex items-center gap-3"><${Icon} n="ArrowUp" s=${22} color="#f08a8a" /><span><b>Nach oben kippen:</b> überspringen</span></p></div>`}<//>
+    ${!tabu && html`<div class="grid grid-cols-2 gap-3"><${Knopf} klein=${true} leer=${true} onClick=${() => Signal.richtig()}>Test: richtig<//><${Knopf} klein=${true} leer=${true} onClick=${() => Signal.weiter()}>Test: skip<//></div>
+      ${kipp === 'aus' ? html`<p class="text-center text-matt">Kippen geht hier nicht. Tippt auf die Flächen unten im Bild. <button class="underline min-h-11" onClick=${() => setKipp('')}>Nochmal versuchen</button></p>` : window.claude && kipp !== 'an' ? html`<${Knopf} leer=${true} icon="Smartphone" onClick=${async () => { setKipp('…'); const ok = await kippenAn(); kippErlaubt = ok; setKipp(ok ? 'an' : 'aus'); }}>Kippen einschalten<//>` : ''}`}
+    <${Knopf} farbe=${farbe} icon="Play" disabled=${kipp === '…'} onClick=${start}>Los geht’s<//><//>`;
+  if (ph === 'stirn') return html`<${Quer} dreh=${dreh}><div class="flex-1 flex flex-col items-center justify-center gap-4 text-center p-8"><${Icon} n="Smartphone" s=${72} w=${1.5} style=${{ transform: 'rotate(90deg)' }} /><p class="font-bold text-3xl">Quer an die Stirn halten</p><p class="text-matt text-lg">Es geht los, sobald das Handy ruhig ist.</p><button class="min-h-11 text-matt underline" onClick=${() => setPh('zaehlen')}>Sofort starten</button></div><//>`;
+  if (ph === 'zaehlen') { const zahl = html`<div key=${z} class="plopp font-bold text-8xl" style=${{ color: farbe[0] }}>${z || 'Los!'}</div>`;
+    return tabu ? html`<${Seite} class="items-center justify-center">${zahl}<//>` : html`<${Quer} dreh=${dreh}><div class="flex-1 grid place-items-center">${zahl}</div><//>`; }
+  if (ph === 'los' && !tabu) { const tasten = kipp !== 'an';
+    if (blitz) return html`<${Quer} dreh=${dreh} grund=${blitz === 'richtig' ? '#58c98a' : '#c93d4d'}><div role="status" class="flex-1 flex flex-col items-center justify-center gap-2 font-bold text-6xl" style=${{ color: blitz === 'richtig' ? DUNKEL : '#fff' }}><${Icon} n=${blitz === 'richtig' ? 'Check' : 'SkipForward'} s=${110} w=${2.5} />${blitz === 'richtig' ? 'Richtig!' : 'Übersprungen'}</div><//>`;
+    return html`<${Quer} dreh=${dreh}><div class="flex justify-between items-center px-10 pt-5 text-2xl font-bold tabular-nums"><span class="text-matt">${summe} richtig</span><span>${rest}</span></div>
+      <div class="flex-1 min-h-0 grid place-items-center px-8 pb-4 text-center"><span key=${k.t[0]} lang="de" class="font-bold leading-[1.1] text-balance max-w-full" style=${{ fontSize: querSchrift(k.t[0], tasten) }}>${k.t[0]}</span></div>
+      ${tasten && html`<div class="grid grid-cols-2 h-[32%]"><button onClick=${() => werten(0)} class="flex items-center justify-center gap-3 text-2xl font-bold bg-[#c93d4d] text-white"><${Icon} n="SkipForward" s=${32} />Überspringen</button><button onClick=${() => werten(1)} class="flex items-center justify-center gap-3 text-2xl font-bold bg-[#58c98a] text-[#17120f]"><${Icon} n="Check" s=${32} />Richtig</button></div>`}<//>`; }
   if (ph === 'los') return html`<${Seite} class="gap-4"><div class="flex justify-between items-end"><span class="text-lg text-matt">Punkte: <b class="text-hell">${summe}</b></span><span class="font-bold text-4xl tabular-nums">${rest}</span></div>
     <${Karte} key=${k.t[0]} farbe=${farbe} class="flex-1"><${Gross}>${k.t[0]}<//><div class="w-full h-px bg-kante"></div><span class="font-bold">Diese Wörter sind tabu</span>${k.t.slice(1).map(x => html`<span key=${x} class="text-2xl font-medium">${x}</span>`)}<//>
     <div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${() => werten(-1)}>Tabu-Fehler<//><${Knopf} farbe=${['#58c98a']} icon="Check" onClick=${() => werten(1)}>Richtig<//></div>
@@ -309,7 +353,7 @@ const SPIELE = [
     opt: [{ id: 'anzahl', label: 'Impostor', def: 1, w: [[1, '1'], [2, '2'], [3, '3']] }, { id: 'modus', label: 'Impostor sieht', def: 'leer', w: [['leer', 'Nichts'], ['aehnlich', 'Ähnliches Wort']] }, jaNein('tipp', 'Kategorie als Tipp')] },
   { id: 'werwolf', name: 'Werwölfe', icon: 'Moon', min: 5, max: 20, ton: ['#8fd0ff', '#3f7dff'][0], farbe: AKZENT, C: Werwolf, kurz: 'Die App erzählt die Nacht', regel: 'Nachts wählen die Werwölfe ein Opfer, tagsüber stimmt das Dorf ab. Legt das Handy in die Mitte und macht den Ton laut.',
     opt: [jaNein('hexe', 'Hexe'), jaNein('jaeger', 'Jäger'), jaNein('amor', 'Amor', false), zeitOpt(3)], hinweis: n => n >= 5 ? `${wolfZahl(n)} ${wolfZahl(n) > 1 ? 'Werwölfe' : 'Werwolf'} bei ${n} Leuten. Ohne Ton sagt jemand die Ansagen laut an.` : '' },
-  { id: 'stirn', name: 'Stirnraten', icon: 'Smartphone', min: 2, ton: ['#ffe45c', '#ffa321'][0], farbe: AKZENT, C: Stirnraten, teams: true, kurz: 'Handy an die Stirn', regel: 'Du siehst den Begriff nicht. Die anderen erklären oder spielen vor, bis die Zeit um ist.', opt: [{ id: 'zeit', label: 'Zeit', def: 60, w: [[45, '45 s'], [60, '60 s'], [90, '90 s']] }] },
+  { id: 'stirn', name: 'Stirnraten', icon: 'Smartphone', min: 2, ton: ['#ffe45c', '#ffa321'][0], farbe: AKZENT, C: Stirnraten, teams: true, kurz: 'Handy an die Stirn', regel: 'Handy quer an die Stirn. Die anderen erklären den Begriff. Nach unten nicken heißt richtig, nach oben heißt überspringen.', opt: [{ id: 'zeit', label: 'Zeit', def: 60, w: [[45, '45 s'], [60, '60 s'], [90, '90 s']] }] },
   { id: 'luegner', name: 'Wer ist der Lügner?', icon: 'Drama', min: 3, ton: ['#b8f56a', '#35cf7f'][0], farbe: AKZENT, C: Luegner, kurz: 'Eine Zahl passt nicht', regel: 'Alle bekommen dieselbe Zahlenfrage, nur eine Person nicht. Jeder tippt geheim seine Zahl ein. Dann findet ihr heraus, wer die andere Frage hatte.' },
   { id: 'fake', name: 'Fake oder Fakt', icon: 'SearchCheck', min: 1, ton: ['#6ff0e0', '#1cb7c9'][0], farbe: AKZENT, C: FakeFakt, kurz: 'Stimmt das wirklich?', regel: 'Einer liest die Behauptung vor. Alle tippen, ob sie stimmt.' },
   { id: 'eher', name: 'Wer würde eher …', icon: 'Users', min: 3, ton: ['#ff9fd0', '#ff5a9d'][0], farbe: AKZENT, C: Eher, kurz: 'Tippt auf ein Gesicht', regel: 'Stimmt reihum ab, zu wem der Satz am besten passt.' },

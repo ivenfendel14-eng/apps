@@ -11,6 +11,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
   const zeig = () => {
     let schon; try { schon = sessionStorage.getItem('rb.inst'); } catch {}
     if (alsApp || schon || kasten) return;
+    if (!document.querySelector('[data-spiel]')) { setTimeout(zeig, 4000); return; } // nur auf der Startseite, nie im Spiel
     kasten = document.createElement('section'); kasten.id = 'inst'; kasten.setAttribute('aria-label', 'App installieren');
     kasten.innerHTML = '<div><h2>Als App installieren</h2>' + (anfrage ? '<p>Dann startet Rambazamba vom Home-Bildschirm, im Vollbild und ohne Internet.</p><button class="ja">Installieren</button>'
       : apfel ? '<ol><li>Öffne diese Seite in Safari.</li><li>Tippe auf <b>Teilen</b> (Quadrat mit Pfeil nach oben).</li><li>Wähle <b>Zum Home-Bildschirm</b> und dann <b>Hinzufügen</b>.</li></ol><p>Lege eure Profile erst in der installierten App an.</p>'
@@ -21,5 +22,6 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
   };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); anfrage = e; if (kasten) { kasten.remove(); kasten = null; } zeig(); });
   addEventListener('appinstalled', zu);
+  addEventListener('click', e => { if (kasten && !kasten.contains(e.target)) zu(); }, true);
   if (matchMedia('(pointer: coarse)').matches) setTimeout(zeig, 1500);
 }
