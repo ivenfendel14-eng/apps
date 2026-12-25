@@ -393,50 +393,83 @@ w: `… eine Bank ausrauben und den Ausweis liegen lassen?
 … die Weltherrschaft übernehmen und nach zwei Tagen keine Lust mehr haben?`
 };
 
-// Satzanfänge für 10/10
-const ZEHN = {
-f: `… beim Essen
-… wenn es regnet
-… als Haustier hat die Person
-… beim Zähneputzen
-… auf dem Spielplatz
-… wenn sie lacht
-… im Schwimmbad
-… beim Vorlesen
-… in der Hosentasche hat die Person immer
-… beim Fahrradfahren
-… an Weihnachten
-… wenn sie schläft
-… beim Pizzabelegen
-… im Zoo`,
-s: `… beim ersten Treffen
-… im Gruppenchat
-… nach dem Sport
-… im Kino
-… auf dem Profilbild
-… beim Autofahren
-… wenn der Akku leer ist
-… bei deinen Eltern am Tisch
-… beim Zocken
-… im Urlaub
-… jeden Morgen um sechs
-… beim Bezahlen
-… wenn die Lieblingsmusik läuft
-… auf der Klassenfahrt oder Firmenfeier`,
-w: `… in einem Streit
-… wenn niemand hinschaut
-… im geheimen Zweitjob
-… nach genau drei Wochen
-… beim Kennenlernen deiner Freunde
-… im Keller steht bei der Person
-… im Suchverlauf findest du
-… bei einem Feueralarm
-… wenn sie verliert
-… auf deiner Beerdigung
-… vor Gericht
-… mitten in der Nacht
-… wenn du krank bist
-… in der letzten Beziehung war die Person`
+// Nenne drei …
+const NENNE = {
+f: `Eissorten
+Tiere im Zoo
+Dinge, die gelb sind
+Märchen
+Obstsorten
+Dinge, die man im Winter anzieht
+Zeichentrickfiguren
+Tiere mit Streifen oder Punkten
+Dinge in der Küche
+Spiele für draußen
+Dinge, die rund sind
+Berufe
+Wörter, die mit B anfangen
+Dinge, die im Kühlschrank liegen
+Tiere, die fliegen
+Süßigkeiten
+Dinge, die laut sind
+Körperteile
+Fahrzeuge
+Dinge, die man am Strand macht
+Farben, die nicht auf der deutschen Flagge sind
+Blumen
+Gründe, sich zu freuen
+Dinge, die nass sind
+Sachen, die auf eine Pizza passen`,
+s: `Ausreden für vergessene Hausaufgaben
+Emojis, die du oft benutzt
+Automarken
+Filme mit einer Zahl im Titel
+Sachen, die in jedem Kinderzimmer liegen
+Dinge, die man morgens als Erstes macht
+Städte mit H
+YouTuber oder Streamer
+Dinge, die am Handy nerven
+Sportarten bei Olympia
+Fast-Food-Ketten
+Dinge, die Eltern immer sagen
+Sänger oder Sängerinnen
+Videospiele
+Länder am Mittelmeer
+Dinge, die man im Schulbus sieht
+Superhelden
+Übungen fürs Fitnessstudio
+Gründe, eine Nachricht nicht zu beantworten
+Dinge, die unter 5 Euro kosten
+Tänze
+Dinge, die gut riechen
+Flüsse in Deutschland
+Sätze, die Lehrer ständig sagen
+Dinge, die man bei Ikea kauft`,
+w: `Dinge, die du nie zugeben würdest
+Fehler von der Person links von dir
+Lügen, die du schon erzählt hast
+Dinge, die man im Fahrstuhl nicht machen sollte
+Gründe, eine Freundschaft zu beenden
+Berühmte Verbrecher aus Filmen
+Schlechte Tattoo-Ideen
+Dinge, vor denen du Angst hast
+Länder mit Z, U oder O
+Dinge, die man nach einem Lottogewinn nicht tun sollte
+Dinge, die auf deiner Beerdigung passieren sollen
+Peinliche Momente aus deinem Leben
+Planeten ohne Erde und Mars
+Dinge, die man nicht zu seinem Chef sagt
+Giftige Tiere
+Sachen, die du heimlich behalten hast
+Wörter ohne E
+Schlechte Anmachsprüche
+Hauptstädte in Asien
+Gründe, nachts aufzuwachen
+Dinge, für die man Ärger mit der Polizei bekommt
+Eigenschaften, die dich an dir nerven
+Dinge, die man nur einmal im Leben macht
+Knochen im Körper
+Wörter, die sich auf Hase reimen`
 };
 
 const BOMBE = {

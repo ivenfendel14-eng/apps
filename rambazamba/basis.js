@@ -90,7 +90,7 @@ const KARTEN = {};
   const zeile = (sp, quelle, x) => { KARTEN[sp] = KARTEN[sp] || []; for (const l in quelle) for (const r of quelle[l].split('\n')) { const t = r.split(' // ').map(s => s.trim()); KARTEN[sp].push(sp === 'fake' ? { l, t: t.slice(1), x: t[0] } : { l, t, x }); } };
   wort('impostor', IMPOSTOR); wort('stirn', STIRN); wort('tabu', TABU);
   zeile('wop', WAHRHEIT, 'w'); zeile('wop', PFLICHT, 'p');
-  zeile('luegner', LUEGNER); zeile('fake', FAKT); zeile('eher', EHER); zeile('zehn', ZEHN); zeile('bombe', BOMBE); zeile('nie', NIE); zeile('dilemma', DILEMMA);
+  zeile('luegner', LUEGNER); zeile('fake', FAKT); zeile('eher', EHER); zeile('nenne', NENNE); zeile('bombe', BOMBE); zeile('nie', NIE); zeile('dilemma', DILEMMA);
 }
 const MIT_KAT = ['impostor', 'stirn', 'tabu'];
 // Freunde nimmt bei neutralen Spielen Familie dazu, Wild nimmt Freunde dazu

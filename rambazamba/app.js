@@ -50,7 +50,7 @@ function Beste() {
     <button class="min-h-11 text-matt underline" onClick=${() => { if (!weg) return setWeg(true); setDb(d => ({ ...d, profile: d.profile.map(p => ({ ...p, siege: 0 })) })); setWeg(false); }}>${weg ? 'Wirklich alle Siege auf null setzen?' : 'Zurücksetzen'}</button>`}</div>`;
 }
 
-const FELDER = { impostor: ['Geheimes Wort', 'Ähnliches Wort'], stirn: ['Begriff'], tabu: ['Begriff', 'Tabu-Wort 1', 'Tabu-Wort 2', 'Tabu-Wort 3', 'Tabu-Wort 4'], luegner: ['Frage für alle', 'Frage für den Lügner'], fake: ['Behauptung', 'Erklärung'], eher: ['Wer würde eher …'], zehn: ['Eine 10, aber …'], bombe: ['Thema'], wop: ['Text'], nie: ['Ich hab noch nie …'], dilemma: ['Auswahl A', 'Auswahl B'] };
+const FELDER = { impostor: ['Geheimes Wort', 'Ähnliches Wort'], stirn: ['Begriff'], tabu: ['Begriff', 'Tabu-Wort 1', 'Tabu-Wort 2', 'Tabu-Wort 3', 'Tabu-Wort 4'], luegner: ['Frage für alle', 'Frage für den Lügner'], fake: ['Behauptung', 'Erklärung'], eher: ['Wer würde eher …'], nenne: ['Nenne drei …'], bombe: ['Thema'], wop: ['Text'], nie: ['Ich hab noch nie …'], dilemma: ['Auswahl A', 'Auswahl B'] };
 const FELDSTIL = 'mt-1 w-full min-h-12 rounded-xl bg-nacht border border-kante px-4 text-base';
 function Eigene() {
   const { db, setDb, melde } = useApp();

@@ -242,19 +242,21 @@ function Eher({ players, farbe, ende }) {
     }} /></div>`;
 }
 
-// 7 ---------- 10/10 ----------
-function Zehn({ players, farbe, ende, mem }) {
+// 7 ---------- Nenne drei! ----------
+function NenneDrei({ players, farbe, opt, ende, mem }) {
   const { ziehen } = useApp();
-  const [r] = useState(() => { const s = (mem.current.start || 0) % players.length; mem.current.start = s + 1; return { p: players[s], n: 1 + zufall(10) }; });
-  const [ph, setPh] = useState('geheim'), [ks, setKs] = useState([]), [t, setT] = useState(null);
-  if (ph === 'geheim') return html`<${Reihum} players=${[r.p]} farbe=${farbe} fertig=${() => { setKs([ziehen('zehn')]); setPh('fragen'); }} geheim=${() => html`<span class="text-lg font-bold">Deine geheime Zahl</span><span class="font-bold text-8xl">${r.n}</span><span>Je höher die Zahl, desto netter muss dein „aber“ sein.</span>`} />`;
-  if (ph === 'fragen') return html`<${Seite}><${Karte} farbe=${farbe} class="flex-1" key=${ks.length}><span class="text-lg font-bold">Die Gruppe fragt, ${r.p.name} ergänzt</span><span class="font-bold text-xl leading-snug">Die Person ist eine 10, aber</span><${Gross}>${ks[ks.length - 1].t[0]} …<//><//>
-    <p class="text-matt">Bei einer 2 kommt etwas Schlimmes, bei einer 9 fast nur Gutes. Karte ${ks.length} von 5.</p>
-    ${ks.length < 5 && html`<${Knopf} leer=${true} icon="ArrowRight" onClick=${() => setKs([...ks, ziehen('zehn')])}>Nächster Satz<//>`}
-    <${Knopf} farbe=${farbe} onClick=${() => setPh('raten')}>Wir wissen die Zahl<//><//>`;
-  return html`<${Seite}><${Titel}>Welche Zahl hat ${r.p.name}?<//><div class="grid grid-cols-5 gap-3 my-auto">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => html`<button key=${n} aria-pressed=${t === n} onClick=${() => { Ton.tipp(); setT(n); }} class="druck aspect-square rounded-2xl font-bold text-2xl" style=${t === n ? { ...verlauf(farbe), color: DUNKEL } : { background: '#1f1f23' }}>${n}</button>`)}</div>
-    <${Knopf} farbe=${farbe} icon="Eye" disabled=${!t} onClick=${() => { const d = Math.abs(t - r.n), rest = ohne(players, [r.p]); Ton.trommel();
-      ende(d === 0 ? { titel: 'Volltreffer!', text: `Die Zahl war ${r.n}. Alle gewinnen.`, sieger: players, verlierer: [] } : d === 1 ? { titel: 'Knapp daneben', text: `Getippt: ${t}, richtig: ${r.n}. Ein Punkt für ${r.p.name}.`, sieger: [r.p], verlierer: [] } : { titel: 'Falsch!', text: `Getippt: ${t}, richtig: ${r.n}.`, sieger: [], verlierer: rest }); }}>Auflösen<//><//>`;
+  const [i, setI] = useState(() => { const s = (mem.current.start || 0) % players.length; mem.current.start = s + 1; return s; });
+  const [k, setK] = useState(() => ziehen('nenne')), [ph, setPh] = useState('lesen'), [pkt, setPkt] = useState({});
+  const p = players[i], hat = x => pkt[x.id] || 0;
+  const [rest, setRest] = useUhr(opt.zeit, ph === 'los', () => { Ton.falsch(); vibriere(400); setPh('um'); });
+  const schluss = n => { const w = x => n[x.id] || 0, m = Math.max(...players.map(w)), t = Math.min(...players.map(w)), s = players.filter(x => w(x) === m);
+    ende(m === t ? { titel: 'Gleichstand!', text: '', sieger: [], verlierer: [] } : { titel: `${namen(s)} ${s.length > 1 ? 'gewinnen' : 'gewinnt'}!`, text: '', sieger: s, verlierer: players.filter(x => w(x) === t), extra: html`<ol class="grid gap-1 text-left">${[...players].sort((a, b) => w(b) - w(a)).map(x => html`<li key=${x.id} class="flex justify-between gap-8"><span>${x.name}</span><b>${w(x)}</b></li>`)}</ol>` }); };
+  const werten = ok => { const n = ok ? { ...pkt, [p.id]: hat(p) + 1 } : pkt; ok ? Ton.richtig() : Ton.tipp(); if (ok && n[p.id] >= opt.punkte) return schluss(n);
+    setPkt(n); setI((i + 1) % players.length); setK(ziehen('nenne')); setRest(opt.zeit); setPh('lesen'); };
+  return html`<${Seite} key=${k.t[0]}><div class="flex items-center gap-4"><${Bild} p=${p} s=${56} /><div class="flex-1 min-w-0"><p class="text-matt">${hat(p)} von ${opt.punkte} Punkten</p><${Titel}>${p.name} ist dran<//></div></div>
+    <${Karte} class="flex-1"><span class="text-lg text-matt">Nenne drei</span><${Gross}>${k.t[0]}<//>${ph !== 'lesen' && html`<span class="font-bold text-7xl tabular-nums" style=${{ color: farbe[0] }}>${ph === 'um' ? 'Stopp!' : rest}</span>`}<//>
+    ${ph === 'lesen' ? html`<p class="text-matt text-center">Lest es laut vor und startet dann die Zeit.</p><${Knopf} farbe=${farbe} icon="Play" onClick=${() => setPh('los')}>Zeit starten<//><button class="min-h-11 text-matt underline" onClick=${() => schluss(pkt)}>Spiel auswerten</button>`
+      : html`<div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${() => werten(false)}>Leider nein<//><${Knopf} farbe=${farbe} icon="Check" onClick=${() => werten(true)}>Geschafft<//></div>`}<//>`;
 }
 
 // 8 ---------- Zeitbombe ----------
@@ -311,7 +313,7 @@ const SPIELE = [
   { id: 'luegner', name: 'Wer ist der Lügner?', icon: 'Drama', min: 3, ton: ['#b8f56a', '#35cf7f'][0], farbe: AKZENT, C: Luegner, kurz: 'Eine Zahl passt nicht', regel: 'Alle bekommen dieselbe Zahlenfrage, nur eine Person nicht. Jeder tippt geheim seine Zahl ein. Dann findet ihr heraus, wer die andere Frage hatte.' },
   { id: 'fake', name: 'Fake oder Fakt', icon: 'SearchCheck', min: 1, ton: ['#6ff0e0', '#1cb7c9'][0], farbe: AKZENT, C: FakeFakt, kurz: 'Stimmt das wirklich?', regel: 'Einer liest die Behauptung vor. Alle tippen, ob sie stimmt.' },
   { id: 'eher', name: 'Wer würde eher …', icon: 'Users', min: 3, ton: ['#ff9fd0', '#ff5a9d'][0], farbe: AKZENT, C: Eher, kurz: 'Tippt auf ein Gesicht', regel: 'Stimmt reihum ab, zu wem der Satz am besten passt.' },
-  { id: 'zehn', name: '10/10', icon: 'Star', min: 2, ton: ['#ffc46b', '#ff7f3f'][0], farbe: AKZENT, C: Zehn, kurz: 'Eine 10, aber …', regel: 'Eine Person bekommt geheim eine Zahl von 1 bis 10 und ergänzt Sätze passend dazu. Die Gruppe errät die Zahl.' },
+  { id: 'nenne', name: 'Nenne drei!', icon: 'Timer', min: 2, ton: '#ffc46b', farbe: AKZENT, C: NenneDrei, kurz: 'Drei Dinge in 5 Sekunden', regel: 'Nenne drei Dinge zum Thema, bevor die Zeit um ist. Wer zuerst genug Punkte hat, gewinnt.', opt: [{ id: 'zeit', label: 'Zeit', def: 5, w: [[5, '5 s'], [7, '7 s'], [10, '10 s']] }, { id: 'punkte', label: 'Punkte', def: 3, w: [[3, '3'], [5, '5'], [10, '10']] }] },
   { id: 'bombe', name: 'Tickende Zeitbombe', icon: 'Bomb', min: 2, ton: ['#ff7d5c', '#f23a3a'][0], farbe: AKZENT, C: Bombe, kurz: 'Wort sagen, weitergeben', regel: 'Nenne ein passendes Wort und gib das Handy schnell weiter. Keiner weiß, wann es knallt.' },
   { id: 'tabu', name: 'Tabu-Blitz', icon: 'Ban', min: 2, ton: ['#83dcff', '#26a8f2'][0], farbe: AKZENT, C: Tabu, teams: true, kurz: 'Erklären ohne 4 Wörter', regel: 'Erkläre den Begriff, ohne die vier Tabu-Wörter zu sagen. Ein Fehler kostet einen Punkt.', opt: [{ id: 'zeit', label: 'Zeit', def: 45, w: [[30, '30 s'], [45, '45 s'], [60, '60 s']] }] },
   { id: 'wop', name: 'Wahrheit oder Pflicht', icon: 'Dices', min: 2, ton: ['#ffb35c', '#ff5f57'][0], farbe: AKZENT, C: WoP, kurz: 'Der Zufall wählt dich', regel: 'Die App sucht jemanden aus. Passen ist immer erlaubt.' },
@@ -319,4 +321,4 @@ const SPIELE = [
   { id: 'dilemma', name: 'Entweder – Oder', icon: 'Split', min: 3, ton: ['#f7e96b', '#c6d63a'][0], farbe: AKZENT, C: Dilemma, kurz: 'Die Minderheit verliert', regel: 'Jeder wählt A oder B. Wer in der Minderheit ist, verliert.' }
 ];
 
-const GRUPPEN = [['Geheime Rollen', ['impostor', 'werwolf', 'luegner', 'zehn']], ['Raten und Tempo', ['stirn', 'tabu', 'bombe', 'fake']], ['Reden und Lachen', ['wop', 'eher', 'nie', 'dilemma']]];
+const GRUPPEN = [['Lügen und Enttarnen', ['impostor', 'werwolf', 'luegner', 'fake']], ['Raten und Tempo', ['stirn', 'tabu', 'bombe', 'nenne']], ['Reden und Lachen', ['wop', 'eher', 'nie', 'dilemma']]];
