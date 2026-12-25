@@ -14,8 +14,9 @@ function Impostor({ players, farbe, opt, ende, nochmal }) {
   const imps = players.filter(p => r.imp.includes(p.id)), crew = ohne(players, imps), mehr = imps.length > 1;
   if (ph === 'rollen') return html`<${Reihum} players=${players} farbe=${farbe} fertig=${() => setPh('start')} geheim=${p => {
     const imp = r.imp.includes(p.id);
-    if (imp && (opt.modus === 'leer' || !r.falsch)) return html`<${Icon} n="VenetianMask" s=${56} /><${Gross}>Du bist der Impostor<//><span class="text-lg">${opt.tipp && r.k.c ? 'Tipp: ' + KATEGORIEN[r.k.c] : 'Tu so, als würdest du das Wort kennen.'}</span>`;
-    return html`<span class="text-lg font-bold">Dein geheimes Wort</span><${Gross}>${imp ? r.falsch : r.wort}<//>`;
+    if (!imp) return html`<span class="text-lg font-bold">Dein geheimes Wort</span><${Gross}>${r.wort}<//>`;
+    const aehnlich = opt.modus === 'aehnlich' && r.falsch;
+    return html`<${Icon} n="VenetianMask" s=${56} /><${Gross}>Du bist der Impostor<//>${aehnlich ? html`<span class="text-lg text-matt">Ähnliches Wort</span><span class="font-bold text-3xl">${r.falsch}</span>` : html`<span class="text-lg">${opt.tipp && r.k.c ? 'Tipp: ' + KATEGORIEN[r.k.c] : 'Tu so, als würdest du das Wort kennen.'}</span>`}`;
   }} />`;
   if (ph === 'start') return html`<${Seite}><${Karte} class="flex-1"><${Bild} p=${r.start} s=${140} /><${Gross}>${r.start.name} fängt an<//><//><${Knopf} farbe=${farbe} onClick=${() => setPh('frage')}>Weiter<//><//>`;
   if (ph === 'frage') return html`<${Seite}><${Karte} class="flex-1"><${Icon} n="VenetianMask" s=${80} w=${1.5} /><${Gross}>Impostor aufdecken?<//><span class="text-matt text-lg">Erst tippen, wenn ihr euch entschieden habt.</span><//><${Knopf} farbe=${farbe} icon="Eye" onClick=${() => { Ton.trommel(); setPh('auf'); }}>Aufdecken<//><button class="min-h-11 text-matt underline" onClick=${() => setPh('start')}>Zurück</button><//>`;
