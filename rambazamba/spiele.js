@@ -4,35 +4,27 @@ const Gross = ({ children }) => html`<span class="font-bold text-4xl leading-tig
 const ohne = (alle, weg) => alle.filter(p => !weg.some(w => w.id === p.id));
 
 // 1 ---------- Impostor ----------
-function Impostor({ players, farbe, opt, ende }) {
+function Impostor({ players, farbe, opt, ende, nochmal }) {
   const { ziehen } = useApp();
   const [r] = useState(() => {
     const k = ziehen('impostor'), dreh = Math.random() < .5 && k.t[1];
-    const n = Math.min(opt.anzahl, Math.max(1, Math.floor((players.length - 1) / 2)));
-    return { k, wort: dreh ? k.t[1] : k.t[0], falsch: dreh ? k.t[0] : k.t[1], imp: mischen(players).slice(0, n).map(p => p.id), start: players[zufall(players.length)] };
+    return { k, wort: dreh ? k.t[1] : k.t[0], falsch: dreh ? k.t[0] : k.t[1], imp: mischen(players).slice(0, opt.anzahl).map(p => p.id), start: players[zufall(players.length)] };
   });
-  const [ph, setPh] = useState('rollen'), [raus, setRaus] = useState([]), [erg, setErg] = useState(null);
-  const lebt = players.filter(p => !raus.includes(p.id)), imps = players.filter(p => r.imp.includes(p.id)), crew = ohne(players, imps);
-  const extra = html`<p>Das Wort war <b>${r.wort}</b>.${opt.modus === 'aehnlich' && r.falsch ? html` Der Impostor hatte <b>${r.falsch}</b>.` : ''}</p>`;
-  const impSieg = t => ende({ titel: 'Impostor gewinnt!', text: t, sieger: imps, verlierer: crew, extra });
-  if (ph === 'rollen') return html`<${Reihum} players=${players} farbe=${farbe} fertig=${() => setPh('reden')} geheim=${p => {
+  const [ph, setPh] = useState('rollen');
+  const imps = players.filter(p => r.imp.includes(p.id)), crew = ohne(players, imps), mehr = imps.length > 1;
+  if (ph === 'rollen') return html`<${Reihum} players=${players} farbe=${farbe} fertig=${() => setPh('start')} geheim=${p => {
     const imp = r.imp.includes(p.id);
-    if (imp && (opt.modus === 'leer' || !r.falsch)) return html`<${Icon} n="VenetianMask" s=${72} /><${Gross}>Du bist der Impostor<//><span class="text-lg">${opt.tipp && r.k.c ? 'Tipp: ' + KATEGORIEN[r.k.c] : 'Tu so, als würdest du das Wort kennen.'}</span>`;
+    if (imp && (opt.modus === 'leer' || !r.falsch)) return html`<${Icon} n="VenetianMask" s=${56} /><${Gross}>Du bist der Impostor<//><span class="text-lg">${opt.tipp && r.k.c ? 'Tipp: ' + KATEGORIEN[r.k.c] : 'Tu so, als würdest du das Wort kennen.'}</span>`;
     return html`<span class="text-lg font-bold">Dein geheimes Wort</span><${Gross}>${imp ? r.falsch : r.wort}<//>`;
   }} />`;
-  if (ph === 'reden') return html`<${Diskussion} key=${raus.length} min=${opt.zeit} farbe=${farbe} text=${`${(lebt.includes(r.start) ? r.start : lebt[0]).name} fängt an. Jeder sagt reihum ein Wort, das zum geheimen Wort passt. Dann wird diskutiert.`} weiter=${() => setPh('wahl')} />`;
-  if (ph === 'wahl') return html`<${Abstimmung} waehler=${lebt} kandidaten=${lebt} frage="Wer ist der Impostor?" farbe=${farbe} fertig=${m => {
-    const s = spitze(m); if (s.ids.length > 1) { setErg({ gleich: true }); setPh('erg'); return; }
-    const id = s.ids[0], n = [...raus, id]; setRaus(n);
-    setErg({ p: players.find(p => p.id === id), imp: r.imp.includes(id), alle: r.imp.every(i => n.includes(i)), verloren: r.imp.filter(i => !n.includes(i)).length >= players.filter(p => !n.includes(p.id) && !r.imp.includes(p.id)).length }); setPh('erg');
-  }} />`;
-  return html`<${Seite}>
-    ${erg.gleich ? html`<${Karte} farbe=${farbe} class="flex-1"><${Icon} n="Scale" s=${72} /><${Gross}>Gleichstand<//><span class="text-lg">Niemand fliegt raus. Redet noch einmal.</span><//>`
-      : html`<${Karte} farbe=${farbe} class="flex-1"><${Bild} p=${erg.p} s=${120} /><${Gross}>${erg.p.name}<//><span class="text-xl font-bold">${erg.imp ? 'war ein Impostor!' : 'war unschuldig!'}</span><//>`}
-    ${!erg.gleich && erg.alle ? html`<p class="text-lg text-center">Letzte Chance: ${erg.p.name} darf das echte Wort raten. Stimmt es?</p>
-        <div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${() => impSieg('Erwischt, aber das Wort erraten.')}>Richtig geraten<//><${Knopf} farbe=${farbe} onClick=${() => ende({ titel: 'Die Gruppe gewinnt!', text: `${namen(imps)} ${imps.length > 1 ? 'sind' : 'ist'} aufgeflogen.`, sieger: crew, verlierer: imps, extra })}>Falsch<//></div>`
-      : !erg.gleich && erg.verloren ? html`<${Knopf} farbe=${farbe} onClick=${() => impSieg(`${namen(imps)} ${imps.length > 1 ? 'haben' : 'hat'} alle getäuscht.`)}>Zur Auflösung<//>`
-      : html`<${Knopf} farbe=${farbe} onClick=${() => setPh('reden')}>${erg.gleich ? 'Weiter diskutieren' : 'Es ist noch ein Impostor da'}<//>`}<//>`;
+  if (ph === 'start') return html`<${Seite}><${Karte} class="flex-1"><${Bild} p=${r.start} s=${140} /><${Gross}>${r.start.name} fängt an<//><//><${Knopf} farbe=${farbe} onClick=${() => setPh('frage')}>Weiter<//><//>`;
+  if (ph === 'frage') return html`<${Seite}><${Karte} class="flex-1"><${Icon} n="VenetianMask" s=${80} w=${1.5} /><${Gross}>Impostor aufdecken?<//><span class="text-matt text-lg">Erst tippen, wenn ihr euch entschieden habt.</span><//><${Knopf} farbe=${farbe} icon="Eye" onClick=${() => { Ton.trommel(); setPh('auf'); }}>Aufdecken<//><button class="min-h-11 text-matt underline" onClick=${() => setPh('start')}>Zurück</button><//>`;
+  return html`<${Seite}><${Karte} class="flex-1"><span class="text-lg text-matt">${mehr ? 'Die Impostor waren' : 'Der Impostor war'}</span>
+      <div class="flex flex-wrap justify-center gap-6">${imps.map(p => html`<div key=${p.id} class="flex flex-col items-center gap-3"><${Bild} p=${p} s=${mehr ? 100 : 150} /><span class=${`font-bold leading-tight ${mehr ? 'text-2xl' : 'text-4xl'}`}>${p.name}</span></div>`)}</div>
+      <p class="text-lg">Das Wort war <b>${r.wort}</b>${opt.modus === 'aehnlich' && r.falsch ? html`<br />Impostor-Wort: <b>${r.falsch}</b>` : ''}</p><//>
+    <p class="text-center text-matt">Wer hat gewonnen?</p>
+    <div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${() => ende({ titel: 'Die Gruppe gewinnt!', text: '', sieger: crew, verlierer: imps })}>Gruppe<//><${Knopf} leer=${true} onClick=${() => ende({ titel: 'Impostor gewinnt!', text: '', sieger: imps, verlierer: crew })}>Impostor<//></div>
+    <${Knopf} farbe=${farbe} icon="RotateCw" onClick=${nochmal}>Nochmal ohne Wertung<//><//>`;
 }
 
 // 2 ---------- Werwölfe ----------
@@ -294,8 +286,8 @@ function Nie({ players, farbe, opt, ende }) {
 const zeitOpt = def => ({ id: 'zeit', label: 'Diskussion', def, w: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [5, '5 Min']] });
 const jaNein = (id, label, def = true) => ({ id, label, def, w: [[true, 'An'], [false, 'Aus']] });
 const SPIELE = [
-  { id: 'impostor', name: 'Impostor', icon: 'VenetianMask', min: 3, ton: ['#ff8e72', '#ff3f6c'][0], farbe: AKZENT, C: Impostor, kurz: 'Wer kennt das Wort nicht?', regel: 'Alle sehen dasselbe Wort, nur der Impostor nicht. Jeder sagt etwas Passendes, dann wird abgestimmt.',
-    opt: [{ id: 'anzahl', label: 'Impostor', def: 1, w: [[1, '1'], [2, '2'], [3, '3']] }, { id: 'modus', label: 'Impostor sieht', def: 'leer', w: [['leer', 'Nichts'], ['aehnlich', 'Ähnliches Wort']] }, jaNein('tipp', 'Kategorie als Tipp'), zeitOpt(3)], hinweis: n => n < 5 ? 'Für 2 Impostor braucht ihr 5 Leute, für 3 braucht ihr 7.' : n < 7 ? 'Für 3 Impostor braucht ihr 7 Leute.' : '' },
+  { id: 'impostor', name: 'Impostor', icon: 'VenetianMask', min: 3, ton: ['#ff8e72', '#ff3f6c'][0], farbe: AKZENT, C: Impostor, kurz: 'Wer kennt das Wort nicht?', regel: 'Alle sehen dasselbe Wort, nur der Impostor nicht. Jeder sagt reihum etwas Passendes. Dann entscheidet ihr, wer es ist.',
+    opt: [{ id: 'anzahl', label: 'Impostor', def: 1, w: [[1, '1'], [2, '2'], [3, '3']] }, { id: 'modus', label: 'Impostor sieht', def: 'leer', w: [['leer', 'Nichts'], ['aehnlich', 'Ähnliches Wort']] }, jaNein('tipp', 'Kategorie als Tipp')] },
   { id: 'werwolf', name: 'Werwölfe', icon: 'Moon', min: 5, max: 20, ton: ['#8fd0ff', '#3f7dff'][0], farbe: AKZENT, C: Werwolf, kurz: 'Die App erzählt die Nacht', regel: 'Nachts wählen die Werwölfe ein Opfer, tagsüber stimmt das Dorf ab. Legt das Handy in die Mitte und macht den Ton laut.',
     opt: [jaNein('hexe', 'Hexe'), jaNein('jaeger', 'Jäger'), jaNein('amor', 'Amor', false), zeitOpt(3)], hinweis: n => n >= 5 ? `${wolfZahl(n)} ${wolfZahl(n) > 1 ? 'Werwölfe' : 'Werwolf'} bei ${n} Leuten. Ohne Ton sagt jemand die Ansagen laut an.` : '' },
   { id: 'stirn', name: 'Stirnraten', icon: 'Smartphone', min: 2, ton: ['#ffe45c', '#ffa321'][0], farbe: AKZENT, C: Stirnraten, teams: true, kurz: 'Handy an die Stirn', regel: 'Du siehst den Begriff nicht. Die anderen erklären oder spielen vor, bis die Zeit um ist.', opt: [{ id: 'zeit', label: 'Zeit', def: 60, w: [[45, '45 s'], [60, '60 s'], [90, '90 s']] }] },
