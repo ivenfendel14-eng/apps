@@ -19,11 +19,17 @@ function Impostor({ players, farbe, opt, ende, nochmal }) {
   }} />`;
   if (ph === 'start') return html`<${Seite}><${Karte} class="flex-1"><${Bild} p=${r.start} s=${140} /><${Gross}>${r.start.name} fängt an<//><//><${Knopf} farbe=${farbe} onClick=${() => setPh('frage')}>Weiter<//><//>`;
   if (ph === 'frage') return html`<${Seite}><${Karte} class="flex-1"><${Icon} n="VenetianMask" s=${80} w=${1.5} /><${Gross}>Impostor aufdecken?<//><span class="text-matt text-lg">Erst tippen, wenn ihr euch entschieden habt.</span><//><${Knopf} farbe=${farbe} icon="Eye" onClick=${() => { Ton.trommel(); setPh('auf'); }}>Aufdecken<//><button class="min-h-11 text-matt underline" onClick=${() => setPh('start')}>Zurück</button><//>`;
-  return html`<${Seite}><${Karte} class="flex-1"><span class="text-lg text-matt">${mehr ? 'Die Impostor waren' : 'Der Impostor war'}</span>
-      <div class="flex flex-wrap justify-center gap-6">${imps.map(p => html`<div key=${p.id} class="flex flex-col items-center gap-3"><${Bild} p=${p} s=${mehr ? 100 : 150} /><span class=${`font-bold leading-tight ${mehr ? 'text-2xl' : 'text-4xl'}`}>${p.name}</span></div>`)}</div>
-      <p class="text-lg">Das Wort war <b>${r.wort}</b>${opt.modus === 'aehnlich' && r.falsch ? html`<br />Impostor-Wort: <b>${r.falsch}</b>` : ''}</p><//>
+  return html`<${Enthuellung} titel=${mehr ? 'Die Impostor waren' : 'Der Impostor war'} leute=${imps} einer="Impostor" farbe=${farbe} nochmal=${nochmal}
+    text=${html`Das Wort war <b>${r.wort}</b>${opt.modus === 'aehnlich' && r.falsch ? html`<br />Impostor-Wort: <b>${r.falsch}</b>` : ''}`}
+    gruppe=${() => ende({ titel: 'Die Gruppe gewinnt!', text: '', sieger: crew, verlierer: imps })} allein=${() => ende({ titel: 'Impostor gewinnt!', text: '', sieger: imps, verlierer: crew })} />`;
+}
+function Enthuellung({ titel, leute, text, einer, gruppe, allein, farbe, nochmal }) {
+  const mehr = leute.length > 1;
+  return html`<${Seite}><${Karte} class="flex-1"><span class="text-lg text-matt">${titel}</span>
+      <div class="flex flex-wrap justify-center gap-6">${leute.map(p => html`<div key=${p.id} class="flex flex-col items-center gap-3"><${Bild} p=${p} s=${mehr ? 100 : 150} /><span class=${`font-bold leading-tight ${mehr ? 'text-2xl' : 'text-4xl'}`}>${p.name}</span></div>`)}</div>
+      <p class="text-lg text-balance">${text}</p><//>
     <p class="text-center text-matt">Wer hat gewonnen?</p>
-    <div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${() => ende({ titel: 'Die Gruppe gewinnt!', text: '', sieger: crew, verlierer: imps })}>Gruppe<//><${Knopf} leer=${true} onClick=${() => ende({ titel: 'Impostor gewinnt!', text: '', sieger: imps, verlierer: crew })}>Impostor<//></div>
+    <div class="grid grid-cols-2 gap-3"><${Knopf} leer=${true} onClick=${gruppe}>Gruppe<//><${Knopf} leer=${true} onClick=${allein}>${einer}<//></div>
     <${Knopf} farbe=${farbe} icon="RotateCw" onClick=${nochmal}>Nochmal ohne Wertung<//><//>`;
 }
 
@@ -174,19 +180,30 @@ const Stirnraten = p => html`<${Zeitspiel} ...${p} />`;
 const Tabu = p => html`<${Zeitspiel} ...${p} tabu=${true} />`;
 
 // 4 ---------- Wer ist der Lügner ----------
-function Luegner({ players, farbe, opt, ende }) {
+function ZahlEingeben({ players, farbe, frage, fertig }) {
+  const [i, setI] = useState(0), [ges, setGes] = useState(false), [z, setZ] = useState(''), [alle, setAlle] = useState({});
+  const p = players[i], gut = ges && /\d/.test(z);
+  const weiter = e => { e.preventDefault(); if (!gut) return; Ton.tipp(); document.activeElement && document.activeElement.blur(); const n = { ...alle, [p.id]: z.trim() }; setAlle(n); setZ(''); setGes(false); i + 1 < players.length ? setI(i + 1) : fertig(n); };
+  return html`<form key=${i} onSubmit=${weiter} class="rein flex flex-1 flex-col gap-4">
+    <div class="flex items-center gap-4"><${Bild} p=${p} s=${56} /><div><p class="text-matt">Gib das Handy an (${i + 1}/${players.length})</p><${Titel}>${p.name}<//></div></div>
+    <${Halten} farbe=${farbe} onGesehen=${() => setGes(true)}><span class="text-matt">Deine Frage</span><span class="font-bold text-2xl leading-snug text-balance">${frage(p)}</span><//>
+    <label class="flex flex-col gap-2 font-medium">Deine Zahl<input id="zahl" inputmode="decimal" autocomplete="off" maxlength="9" disabled=${!ges} value=${z} placeholder=${ges ? 'Zahl eintippen' : 'Erst die Frage anschauen'} onInput=${e => setZ(e.target.value.replace(/[^\d.,]/g, ''))} class="w-full min-h-14 rounded-2xl bg-karte border border-kante px-4 text-xl text-center font-bold placeholder:font-normal placeholder:text-base placeholder:text-matt disabled:opacity-60" /></label>
+    <${Knopf} type="submit" farbe=${farbe} disabled=${!gut}>${i + 1 < players.length ? 'Verdeckt weitergeben' : 'Antworten zeigen'}<//>
+  </form>`;
+}
+function Luegner({ players, farbe, ende, nochmal }) {
   const { ziehen } = useApp();
   const [r] = useState(() => ({ k: ziehen('luegner'), l: players[zufall(players.length)] }));
-  const [ph, setPh] = useState('rollen'), [z, setZ] = useState(3);
-  useEffect(() => { if (ph !== 'zahl') return; Ton.tick(z === 1); const t = setTimeout(() => z > 0 ? setZ(z - 1) : setPh('frage'), z > 0 ? 900 : 1600); return () => clearTimeout(t); }, [ph, z]);
-  if (ph === 'rollen') return html`<${Reihum} players=${players} farbe=${farbe} fertig=${() => setPh('bereit')} geheim=${p => html`<span class="font-bold">Merk dir deine Antwort als Zahl</span><span class="font-bold text-2xl leading-snug text-balance">${p === r.l ? r.k.t[1] : r.k.t[0]}</span>`} />`;
-  if (ph === 'bereit') return html`<${Zwischen} farbe=${farbe} icon="Megaphone" text="Bei Null sagen alle gleichzeitig ihre Zahl!" weiter=${() => setPh('zahl')} />`;
-  if (ph === 'zahl') return html`<${Seite} class="items-center justify-center"><div key=${z} class="plopp font-bold text-7xl" style=${{ color: farbe[0] }}>${z || 'Jetzt!'}</div><//>`;
-  if (ph === 'frage') return html`<${Seite}><${Karte} farbe=${farbe}><span class="font-bold">Die echte Frage war</span><span class="font-bold text-2xl leading-snug text-balance">${r.k.t[0]}</span><//><${Diskussion} min=${opt.zeit} farbe=${farbe} text="Eine Person hatte eine andere Frage. Wessen Zahl passt nicht?" weiter=${() => setPh('wahl')} /><//>`;
-  return html`<${Abstimmung} waehler=${players} kandidaten=${players} frage="Wer ist der Lügner?" farbe=${farbe} fertig=${m => {
-    const s = spitze(m), erwischt = s.ids.length === 1 && s.ids[0] === r.l.id, rest = ohne(players, [r.l]);
-    ende({ titel: erwischt ? 'Lügner erwischt!' : 'Der Lügner gewinnt!', text: `Es war ${r.l.name}.`, sieger: erwischt ? rest : [r.l], verlierer: erwischt ? [r.l] : rest, extra: html`<p>Die Lügner-Frage: <b>${r.k.t[1]}</b></p>` });
-  }} />`;
+  const [ph, setPh] = useState('eingabe'), [zahlen, setZahlen] = useState({});
+  const rest = ohne(players, [r.l]);
+  const liste = html`<ul class="grid gap-2">${players.map(p => html`<li key=${p.id} class="flex items-center gap-3 rounded-2xl bg-karte p-3"><${Bild} p=${p} s=${42} /><span class="flex-1 min-w-0 truncate font-medium">${p.name}</span><b class="text-2xl tabular-nums">${zahlen[p.id]}</b></li>`)}</ul>`;
+  if (ph === 'eingabe') return html`<${ZahlEingeben} players=${players} farbe=${farbe} frage=${p => p === r.l ? r.k.t[1] : r.k.t[0]} fertig=${z => { setZahlen(z); setPh('antworten'); scrollTo(0, 0); }} />`;
+  if (ph === 'antworten') return html`<${Seite}><div><p class="text-matt mb-1">Die richtige Frage</p><${Titel}>${r.k.t[0]}<//></div>${liste}
+    <p class="text-matt text-center">Diskutiert: Wer hatte eine andere Frage?</p>
+    <div class="mt-auto"><${Knopf} farbe=${farbe} icon="Eye" onClick=${() => { Ton.trommel(); setPh('auf'); scrollTo(0, 0); }}>Lügner aufdecken<//></div><//>`;
+  return html`<${Enthuellung} titel="Der Lügner war" leute=${[r.l]} einer="Lügner" farbe=${farbe} nochmal=${nochmal}
+    text=${html`Zahl: <b>${zahlen[r.l.id]}</b><br /><span class="text-matt">Frage:</span> ${r.k.t[1]}`}
+    gruppe=${() => ende({ titel: 'Die Gruppe gewinnt!', text: '', sieger: rest, verlierer: [r.l] })} allein=${() => ende({ titel: 'Der Lügner gewinnt!', text: '', sieger: [r.l], verlierer: rest })} />`;
 }
 
 // 5 + 12 ---------- Fake oder Fakt, Dilemma: jeder tippt eine Seite ----------
@@ -291,7 +308,7 @@ const SPIELE = [
   { id: 'werwolf', name: 'Werwölfe', icon: 'Moon', min: 5, max: 20, ton: ['#8fd0ff', '#3f7dff'][0], farbe: AKZENT, C: Werwolf, kurz: 'Die App erzählt die Nacht', regel: 'Nachts wählen die Werwölfe ein Opfer, tagsüber stimmt das Dorf ab. Legt das Handy in die Mitte und macht den Ton laut.',
     opt: [jaNein('hexe', 'Hexe'), jaNein('jaeger', 'Jäger'), jaNein('amor', 'Amor', false), zeitOpt(3)], hinweis: n => n >= 5 ? `${wolfZahl(n)} ${wolfZahl(n) > 1 ? 'Werwölfe' : 'Werwolf'} bei ${n} Leuten. Ohne Ton sagt jemand die Ansagen laut an.` : '' },
   { id: 'stirn', name: 'Stirnraten', icon: 'Smartphone', min: 2, ton: ['#ffe45c', '#ffa321'][0], farbe: AKZENT, C: Stirnraten, teams: true, kurz: 'Handy an die Stirn', regel: 'Du siehst den Begriff nicht. Die anderen erklären oder spielen vor, bis die Zeit um ist.', opt: [{ id: 'zeit', label: 'Zeit', def: 60, w: [[45, '45 s'], [60, '60 s'], [90, '90 s']] }] },
-  { id: 'luegner', name: 'Wer ist der Lügner?', icon: 'Drama', min: 3, ton: ['#b8f56a', '#35cf7f'][0], farbe: AKZENT, C: Luegner, kurz: 'Eine Zahl passt nicht', regel: 'Alle bekommen dieselbe Zahlenfrage, nur eine Person nicht. Sagt gleichzeitig eure Zahl und findet den Lügner.', opt: [zeitOpt(2)] },
+  { id: 'luegner', name: 'Wer ist der Lügner?', icon: 'Drama', min: 3, ton: ['#b8f56a', '#35cf7f'][0], farbe: AKZENT, C: Luegner, kurz: 'Eine Zahl passt nicht', regel: 'Alle bekommen dieselbe Zahlenfrage, nur eine Person nicht. Jeder tippt geheim seine Zahl ein. Dann findet ihr heraus, wer die andere Frage hatte.' },
   { id: 'fake', name: 'Fake oder Fakt', icon: 'SearchCheck', min: 1, ton: ['#6ff0e0', '#1cb7c9'][0], farbe: AKZENT, C: FakeFakt, kurz: 'Stimmt das wirklich?', regel: 'Einer liest die Behauptung vor. Alle tippen, ob sie stimmt.' },
   { id: 'eher', name: 'Wer würde eher …', icon: 'Users', min: 3, ton: ['#ff9fd0', '#ff5a9d'][0], farbe: AKZENT, C: Eher, kurz: 'Tippt auf ein Gesicht', regel: 'Stimmt reihum ab, zu wem der Satz am besten passt.' },
   { id: 'zehn', name: '10/10', icon: 'Star', min: 2, ton: ['#ffc46b', '#ff7f3f'][0], farbe: AKZENT, C: Zehn, kurz: 'Eine 10, aber …', regel: 'Eine Person bekommt geheim eine Zahl von 1 bis 10 und ergänzt Sätze passend dazu. Die Gruppe errät die Zahl.' },
