@@ -4,7 +4,7 @@ const html = htm.bind((t, p, ...c) => {
   if (typeof t === 'string' && p && 'class' in p) { const { class: k, ...r } = p; p = { ...r, className: k }; }
   return React.createElement(t, p, ...c);
 });
-const DUNKEL = '#17120f', AKZENT = ['#ff8a65', '#ff8a65'];
+const DUNKEL = '#17120f', AKZENT = ['#ffd23d'];
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -118,13 +118,16 @@ function stapel(sp, db, x) {
 // ---------- Bausteine ----------
 const verlauf = f => ({ background: f[0] });
 
+// Im Spiel sind Hauptknöpfe weiß, damit sie sich von der bunten Karte abheben
 function Knopf({ farbe, icon, children, klein, leer, style, class: k = '', ...rest }) {
-  const st = leer ? {} : { ...verlauf(farbe || AKZENT), color: DUNKEL };
-  return html`<button ...${rest} style=${{ ...st, ...style }} class=${`druck flex items-center justify-center gap-2 rounded-2xl font-medium disabled:opacity-40 ${klein ? 'min-h-11 px-4 text-base' : 'min-h-14 px-5 text-lg w-full'} ${leer ? 'bg-karte text-hell border border-kante' : ''} ${k}`}>
-    ${icon && html`<${Icon} n=${icon} s=${klein ? 18 : 22} />`}${children}</button>`;
+  const st = leer ? {} : { background: !farbe ? AKZENT[0] : farbe.spiel ? '#fff' : farbe[0], color: DUNKEL };
+  return html`<button ...${rest} style=${{ ...st, ...style }} class=${`druck flex items-center justify-center gap-2 rounded-2xl font-bold disabled:opacity-40 ${klein ? 'min-h-11 px-4 text-base' : 'min-h-14 px-5 text-lg w-full'} ${leer ? 'bg-karte text-hell border border-kante' : ''} ${k}`}>
+    ${children}</button>`;
 }
+const GESICHTSFARBEN = ['#ff8fb8', '#ffd23d', '#7fe08a', '#6cc6ff', '#c79bff', '#ff9d5c', '#5fdccf'];
+const personFarbe = p => GESICHTSFARBEN[[...String(p.id || 'neu')].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 7];
 function Bild({ p, s = 56 }) {
-  return html`<span class="grid place-items-center overflow-hidden rounded-full bg-kante shrink-0" style=${{ width: s, height: s, fontSize: s * .55, lineHeight: 1 }}>
+  return html`<span class="grid place-items-center overflow-hidden rounded-full shrink-0" style=${{ background: personFarbe(p), width: s, height: s, fontSize: s * .55, lineHeight: 1 }}>
     ${p.foto ? html`<img src=${p.foto} alt="" class="w-full h-full object-cover" draggable="false" />` : p.avatar}</span>`;
 }
 const Titel = ({ children, class: k = '' }) => html`<h2 class=${`font-bold text-2xl leading-snug text-balance ${k}`}>${children}</h2>`;
@@ -152,7 +155,7 @@ function Halten({ farbe, children, onGesehen }) {
   return html`<button data-halten onPointerDown=${e => { e.preventDefault(); oeffnen(); }} onContextMenu=${e => e.preventDefault()}
     onKeyDown=${e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) oeffnen(); } }} onKeyUp=${zu}
     class="halten w-full flex-1 min-h-72 rounded-2xl p-6 flex flex-col items-center justify-center gap-4 text-center border-2 border-kante"
-    style=${{ background: auf ? '#2b2b31' : '#1f1f23', borderColor: auf ? farbe[0] : '#34343b' }}>
+    style=${auf ? { background: 'var(--ton)', color: DUNKEL, borderColor: 'var(--ton)' } : { background: 'var(--color-karte)' }}>
     ${auf ? children : html`<${Icon} n="Fingerprint" s=${64} w=${1.5} /><span class="text-lg font-medium">Gedrückt halten zum Aufdecken</span><span class="text-matt">Beim Loslassen ist alles wieder verdeckt</span>`}
   </button>`;
 }
